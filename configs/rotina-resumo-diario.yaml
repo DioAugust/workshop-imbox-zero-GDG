@@ -1,0 +1,447 @@
+# =============================================================================
+# ROTINA DE RESUMO DIÁRIO - Template de Configuração
+# =============================================================================
+# 
+# Este arquivo contém a configuração completa para uma rotina de resumo diário
+# de agenda no OpenClaw. Esta rotina é executada no final do dia para resumir
+# as atividades realizadas e preparar o dia seguinte.
+#
+# Validates: Requirements 12.4
+# - 12.4: Rotina de resumo diário de agenda
+#
+# Integração com Google Calendar:
+# - Busca eventos do dia atual (realizados e pendentes)
+# - Busca prévia dos eventos do dia seguinte
+# - Analisa padrões de uso do tempo
+# - Sugere ajustes para otimização da agenda
+#
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# CONFIGURAÇÃO PRINCIPAL DA ROTINA
+# -----------------------------------------------------------------------------
+routine:
+  # Identificador único da rotina (use nomes descritivos)
+  name: "Resumo Diário"
+  
+  # Descrição para referência (aparece no painel do OpenClaw)
+  description: "Resumo das atividades do dia e preparação para o dia seguinte"
+  
+  # Versão da configuração (útil para controle de mudanças)
+  version: "1.0.0"
+
+# -----------------------------------------------------------------------------
+# CONFIGURAÇÃO DO TRIGGER (GATILHO)
+# -----------------------------------------------------------------------------
+trigger:
+  # Tipo de trigger: schedule (agendado), event (baseado em evento), manual
+  type: "schedule"
+  
+  # Cron expression para agendamento
+  # Formato: minuto hora dia-do-mês mês dia-da-semana
+  # 
+  # Exemplos para rotina de fim de dia:
+  #   "0 18 * * 1-5"  -> 18:00, segunda a sexta (padrão)
+  #   "0 17 * * 1-5"  -> 17:00, segunda a sexta (mais cedo)
+  #   "0 19 * * 1-5"  -> 19:00, segunda a sexta (mais tarde)
+  #   "0 18 * * *"    -> 18:00, todos os dias
+  #   "30 17 * * 1-5" -> 17:30, segunda a sexta
+  #
+  schedule: "0 18 * * 1-5"
+  
+  # Fuso horário para o agendamento
+  # Lista completa: https://en.wikipedia.org/wiki/List_of_tz_database_time_zones
+  #
+  # Fusos horários brasileiros comuns:
+  #   America/Sao_Paulo     -> Horário de Brasília (BRT/BRST)
+  #   America/Manaus        -> Horário do Amazonas (AMT)
+  #   America/Recife        -> Horário de Brasília (sem horário de verão)
+  #   America/Rio_Branco    -> Horário do Acre (ACT)
+  #
+  timezone: "America/Sao_Paulo"
+  
+  # Status da rotina (true = ativa, false = pausada)
+  enabled: true
+
+# -----------------------------------------------------------------------------
+# AÇÕES DA ROTINA
+# -----------------------------------------------------------------------------
+# As ações são executadas em sequência, na ordem definida abaixo.
+# Cada ação pode ter parâmetros opcionais para personalização.
+#
+actions:
+  # -------------------------------------------------------------------------
+  # AÇÃO 1: Buscar eventos do dia atual
+  # -------------------------------------------------------------------------
+  # Esta ação conecta ao Google Calendar e busca todos os eventos do dia
+  # para análise de como o tempo foi utilizado.
+  #
+  - action: "fetch_today_events"
+    description: "Buscar todos os compromissos realizados hoje"
+    parameters:
+      # Calendários a consultar
+      # Use "primary" para o calendário principal ou IDs específicos
+      calendars:
+        - "primary"
+      
+      # Incluir eventos de dia inteiro
+      include_all_day: true
+      
+      # Incluir detalhes dos eventos (descrição, participantes, link)
+      include_details: true
+      
+      # Incluir status de participação (aceito, recusado, pendente)
+      include_attendance_status: true
+      
+      # Ordenar por horário de início
+      order_by: "start_time"
+      
+      # Incluir eventos cancelados (para análise de mudanças)
+      include_cancelled: false
+
+  # -------------------------------------------------------------------------
+  # AÇÃO 2: Buscar eventos do dia seguinte
+  # -------------------------------------------------------------------------
+  # Esta ação busca os eventos do próximo dia para preparação antecipada.
+  #
+  - action: "fetch_tomorrow_events"
+    description: "Buscar compromissos agendados para amanhã"
+    parameters:
+      # Calendários a consultar
+      calendars:
+        - "primary"
+      
+      # Incluir eventos de dia inteiro
+      include_all_day: true
+      
+      # Incluir detalhes dos eventos
+      include_details: true
+      
+      # Incluir informações de preparação necessária
+      include_preparation_notes: true
+      
+      # Ordenar por horário de início
+      order_by: "start_time"
+
+  # -------------------------------------------------------------------------
+  # AÇÃO 3: Analisar uso do tempo
+  # -------------------------------------------------------------------------
+  # Esta ação usa o Gemini para analisar como o tempo foi utilizado
+  # durante o dia e identificar padrões.
+  #
+  - action: "analyze_time_usage"
+    description: "Analisar distribuição do tempo durante o dia"
+    parameters:
+      # Categorias de análise
+      # O sistema agrupa eventos por tipo para análise
+      categories:
+        - "reuniões"
+        - "trabalho_focado"
+        - "intervalos"
+        - "compromissos_pessoais"
+      
+      # Calcular tempo total em reuniões
+      calculate_meeting_time: true
+      
+      # Calcular tempo livre entre compromissos
+      calculate_free_time: true
+      
+      # Identificar horários mais produtivos
+      identify_productive_hours: true
+      
+      # Comparar com dias anteriores (se disponível)
+      compare_with_previous: true
+      
+      # Idioma da análise
+      language: "pt-BR"
+      
+      # Modelo de IA a usar
+      model: "gemini-1.5-flash"
+
+  # -------------------------------------------------------------------------
+  # AÇÃO 4: Gerar resumo do dia
+  # -------------------------------------------------------------------------
+  # Esta ação compila as informações e gera um resumo executivo do dia.
+  #
+  - action: "generate_daily_summary"
+    description: "Gerar resumo executivo das atividades do dia"
+    parameters:
+      # Formato do resumo
+      # Opções: "compact" (breve), "standard" (equilibrado), "detailed" (completo)
+      format: "standard"
+      
+      # Incluir estatísticas do dia
+      include_statistics: true
+      
+      # Incluir destaques (eventos importantes)
+      include_highlights: true
+      
+      # Incluir tarefas pendentes identificadas
+      include_pending_tasks: true
+      
+      # Incluir sugestões de melhoria
+      include_suggestions: true
+      
+      # Idioma do resumo
+      language: "pt-BR"
+      
+      # Template do prompt (usa o padrão se não especificado)
+      prompt_template: "default"
+
+  # -------------------------------------------------------------------------
+  # AÇÃO 5: Preparar prévia do dia seguinte
+  # -------------------------------------------------------------------------
+  # Esta ação gera uma prévia do que está agendado para amanhã,
+  # ajudando na preparação antecipada.
+  #
+  - action: "generate_tomorrow_preview"
+    description: "Gerar prévia dos compromissos de amanhã"
+    parameters:
+      # Incluir primeiro compromisso do dia
+      highlight_first_event: true
+      
+      # Incluir alertas de preparação necessária
+      include_preparation_alerts: true
+      
+      # Identificar conflitos potenciais
+      check_conflicts: true
+      
+      # Sugerir horário de chegada/início
+      suggest_start_time: true
+      
+      # Idioma da prévia
+      language: "pt-BR"
+
+  # -------------------------------------------------------------------------
+  # AÇÃO 6: Enviar resumo via Telegram
+  # -------------------------------------------------------------------------
+  # Esta ação compila todas as informações e envia o resumo formatado
+  # para o usuário via Telegram Bot.
+  #
+  - action: "send_daily_summary"
+    description: "Enviar resumo diário completo via Telegram"
+    parameters:
+      # Formato da mensagem
+      # Opções: "compact", "standard", "detailed"
+      format: "standard"
+      
+      # Incluir saudação de fim de dia
+      include_greeting: true
+      
+      # Incluir estatísticas do dia
+      include_day_stats: true
+      
+      # Incluir prévia de amanhã
+      include_tomorrow_preview: true
+      
+      # Incluir sugestões de preparação
+      include_preparation_tips: true
+      
+      # Usar formatação Markdown (negrito, itálico, etc.)
+      use_markdown: true
+      
+      # Incluir emojis para melhor visualização
+      use_emojis: true
+      
+      # Incluir separadores visuais entre seções
+      use_section_dividers: true
+
+# -----------------------------------------------------------------------------
+# CONFIGURAÇÕES DE NOTIFICAÇÃO DE ERROS
+# -----------------------------------------------------------------------------
+# Define como o sistema deve notificar em caso de falhas na execução.
+#
+error_handling:
+  # Notificar usuário em caso de erro
+  notify_on_error: true
+  
+  # Número de tentativas antes de desistir
+  max_retries: 2
+  
+  # Intervalo entre tentativas (em segundos)
+  retry_interval: 30
+  
+  # Incluir detalhes técnicos na notificação de erro
+  include_error_details: true
+  
+  # Template de mensagem de erro
+  error_message_template: |
+    ⚠️ **Erro na Rotina de Resumo Diário**
+    
+    📅 Data: {{date}}
+    ❌ Erro: {{error_message}}
+    
+    Detalhes:
+    - Ação: {{failed_action}}
+    - Código: {{error_code}}
+    
+    💡 Verifique as configurações ou tente executar manualmente.
+
+# -----------------------------------------------------------------------------
+# CONFIGURAÇÕES AVANÇADAS (OPCIONAL)
+# -----------------------------------------------------------------------------
+advanced:
+  # Timeout máximo para execução da rotina (em segundos)
+  timeout: 180
+  
+  # Executar mesmo se a execução anterior ainda estiver em andamento
+  allow_concurrent: false
+  
+  # Registrar logs detalhados de execução
+  verbose_logging: true
+  
+  # Tags para organização (útil se você tiver muitas rotinas)
+  tags:
+    - "diario"
+    - "resumo"
+    - "agenda"
+    - "calendar"
+    - "produtividade"
+
+# =============================================================================
+# INTEGRAÇÃO COM GOOGLE CALENDAR - DETALHES
+# =============================================================================
+#
+# Esta rotina utiliza a integração com Google Calendar configurada no Módulo 7.
+# Certifique-se de que:
+#
+# 1. A autorização OAuth está ativa e válida
+# 2. Os escopos necessários estão configurados:
+#    - https://www.googleapis.com/auth/calendar.readonly
+#    - https://www.googleapis.com/auth/calendar.events
+#
+# 3. O calendário principal está acessível
+#
+# Para verificar a integração:
+# - Acesse o painel do OpenClaw > Integrações > Google Calendar
+# - Verifique se o status está "Conectado"
+# - Teste com o comando "Mostre minha agenda de hoje" no chat
+#
+# =============================================================================
+
+# =============================================================================
+# EXEMPLOS DE PERSONALIZAÇÃO
+# =============================================================================
+#
+# EXEMPLO 1: Rotina mais cedo (17:00)
+# -----------------------------------
+# trigger:
+#   schedule: "0 17 * * 1-5"
+#
+# EXEMPLO 2: Incluir fins de semana
+# ---------------------------------
+# trigger:
+#   schedule: "0 18 * * *"
+#
+# EXEMPLO 3: Resumo compacto (menos detalhes)
+# -------------------------------------------
+# actions:
+#   - action: "generate_daily_summary"
+#     parameters:
+#       format: "compact"
+#       include_statistics: false
+#       include_suggestions: false
+#   - action: "send_daily_summary"
+#     parameters:
+#       format: "compact"
+#       include_preparation_tips: false
+#
+# EXEMPLO 4: Foco apenas no dia seguinte
+# --------------------------------------
+# actions:
+#   - action: "fetch_tomorrow_events"
+#     parameters:
+#       include_details: true
+#   - action: "generate_tomorrow_preview"
+#     parameters:
+#       highlight_first_event: true
+#       include_preparation_alerts: true
+#   - action: "send_daily_summary"
+#     parameters:
+#       include_day_stats: false
+#       include_tomorrow_preview: true
+#
+# EXEMPLO 5: Múltiplos calendários
+# --------------------------------
+# actions:
+#   - action: "fetch_today_events"
+#     parameters:
+#       calendars:
+#         - "primary"
+#         - "trabalho@empresa.com"
+#         - "pessoal@gmail.com"
+#
+# EXEMPLO 6: Análise detalhada de produtividade
+# ---------------------------------------------
+# actions:
+#   - action: "analyze_time_usage"
+#     parameters:
+#       calculate_meeting_time: true
+#       calculate_free_time: true
+#       identify_productive_hours: true
+#       compare_with_previous: true
+#       categories:
+#         - "reuniões_internas"
+#         - "reuniões_externas"
+#         - "trabalho_focado"
+#         - "administrativo"
+#         - "intervalos"
+#
+# =============================================================================
+# EXEMPLO DE SAÍDA DO RESUMO DIÁRIO
+# =============================================================================
+#
+# 🌆 **Resumo do Dia - Segunda, 15 de Janeiro**
+#
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 📊 **Estatísticas do Dia**
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# • Total de compromissos: 6
+# • Tempo em reuniões: 3h 30min
+# • Tempo livre: 2h 15min
+# • Eventos cancelados: 1
+#
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# ✅ **Destaques do Dia**
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# • 09:00 - Reunião de planejamento semanal
+# • 14:00 - Apresentação para cliente XYZ
+# • 16:30 - 1:1 com gestor
+#
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 📅 **Prévia de Amanhã**
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# • Primeiro compromisso: 08:30 - Daily standup
+# • Total de eventos: 4
+# • Tempo livre estimado: 3h
+#
+# ⚠️ **Preparação necessária:**
+# • Revisar relatório para reunião das 10:00
+# • Confirmar participação na call das 15:00
+#
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 💡 **Sugestões**
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# • Considere bloquear 1h para trabalho focado amanhã
+# • Você teve 40% do dia em reuniões - dentro da média
+#
+# Bom descanso! 🌙
+#
+# =============================================================================
+# COMO USAR ESTE TEMPLATE
+# =============================================================================
+#
+# 1. Copie este arquivo para sua configuração do OpenClaw
+# 2. Ajuste o horário no campo "schedule" conforme sua preferência
+# 3. Personalize os parâmetros das ações conforme necessário
+# 4. Certifique-se de que a integração com Google Calendar está ativa
+# 5. Salve e ative a rotina no painel do OpenClaw
+# 6. Teste usando o botão "Run Now" antes de confiar na execução automática
+#
+# Para mais informações, consulte:
+# - Módulo 7: workshop-inbox-zero/modulos/modulo-07-calendar-integration.md
+# - Módulo 8: workshop-inbox-zero/modulos/modulo-08-organizacao-agenda.md
+# - Módulo 9: workshop-inbox-zero/modulos/modulo-09-rotinas-automatizadas.md
+# - Documentação OpenClaw: https://docs.openclaw.io/automations
+#
+# =============================================================================

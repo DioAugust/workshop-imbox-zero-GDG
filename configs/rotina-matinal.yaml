@@ -1,0 +1,288 @@
+# =============================================================================
+# ROTINA MATINAL - Template de Configuração
+# =============================================================================
+# 
+# Este arquivo contém a configuração completa para uma rotina matinal de
+# revisão de emails no OpenClaw. Use este template como base para criar
+# sua própria rotina personalizada.
+#
+# Validates: Requirements 12.2, 12.3
+# - 12.2: Template de rotina matinal de revisão de emails
+# - 12.3: Execução automática sem intervenção no horário programado
+#
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# CONFIGURAÇÃO PRINCIPAL DA ROTINA
+# -----------------------------------------------------------------------------
+routine:
+  # Identificador único da rotina (use nomes descritivos)
+  name: "Rotina Matinal"
+  
+  # Descrição para referência (aparece no painel do OpenClaw)
+  description: "Briefing diário com resumo de emails não lidos e agenda do dia"
+  
+  # Versão da configuração (útil para controle de mudanças)
+  version: "1.0.0"
+
+# -----------------------------------------------------------------------------
+# CONFIGURAÇÃO DO TRIGGER (GATILHO)
+# -----------------------------------------------------------------------------
+trigger:
+  # Tipo de trigger: schedule (agendado), event (baseado em evento), manual
+  type: "schedule"
+  
+  # Cron expression para agendamento
+  # Formato: minuto hora dia-do-mês mês dia-da-semana
+  # 
+  # Exemplos comuns:
+  #   "0 8 * * 1-5"   -> 08:00, segunda a sexta
+  #   "0 7 * * *"     -> 07:00, todos os dias
+  #   "30 8 * * 1-5"  -> 08:30, segunda a sexta
+  #   "0 6 * * 1-5"   -> 06:00, segunda a sexta (madrugadores)
+  #   "0 9 * * 1-5"   -> 09:00, segunda a sexta (mais tarde)
+  #
+  schedule: "0 8 * * 1-5"
+  
+  # Fuso horário para o agendamento
+  # Lista completa: https://en.wikipedia.org/wiki/List_of_tz_database_time_zones
+  #
+  # Fusos horários brasileiros comuns:
+  #   America/Sao_Paulo     -> Horário de Brasília (BRT/BRST)
+  #   America/Manaus        -> Horário do Amazonas (AMT)
+  #   America/Recife        -> Horário de Brasília (sem horário de verão)
+  #   America/Rio_Branco    -> Horário do Acre (ACT)
+  #
+  timezone: "America/Sao_Paulo"
+  
+  # Status da rotina (true = ativa, false = pausada)
+  enabled: true
+
+# -----------------------------------------------------------------------------
+# AÇÕES DA ROTINA
+# -----------------------------------------------------------------------------
+# As ações são executadas em sequência, na ordem definida abaixo.
+# Cada ação pode ter parâmetros opcionais para personalização.
+#
+actions:
+  # -------------------------------------------------------------------------
+  # AÇÃO 1: Buscar emails não lidos
+  # -------------------------------------------------------------------------
+  # Esta ação conecta ao Gmail e busca todos os emails não lidos.
+  # Os emails são armazenados temporariamente para processamento.
+  #
+  - action: "fetch_emails"
+    description: "Buscar emails não lidos da caixa de entrada"
+    parameters:
+      # Filtrar apenas emails não lidos
+      filter: "is:unread"
+      
+      # Limite máximo de emails a buscar (evita sobrecarga)
+      # Recomendado: 10-20 para briefing matinal
+      limit: 15
+      
+      # Ordenação dos emails
+      # Opções: "date_desc" (mais recentes primeiro), "date_asc" (mais antigos primeiro)
+      order_by: "date_desc"
+      
+      # Incluir emails de categorias específicas (opcional)
+      # Opções: "primary", "social", "promotions", "updates", "forums"
+      # Deixe vazio para incluir todas as categorias
+      categories:
+        - "primary"
+        - "updates"
+      
+      # Excluir emails de remetentes específicos (opcional)
+      # Útil para filtrar newsletters ou notificações automáticas
+      exclude_senders: []
+        # - "noreply@example.com"
+        # - "newsletter@example.com"
+
+  # -------------------------------------------------------------------------
+  # AÇÃO 2: Gerar resumo dos emails
+  # -------------------------------------------------------------------------
+  # Esta ação usa o Gemini para processar os emails e gerar resumos
+  # concisos de cada um, identificando remetente, assunto e ações.
+  #
+  - action: "generate_summary"
+    description: "Gerar resumo inteligente dos emails usando IA"
+    parameters:
+      # Formato do resumo
+      # Opções: "compact" (1-2 frases), "standard" (até 3 frases), "detailed" (completo)
+      format: "standard"
+      
+      # Incluir identificação de ações requeridas
+      include_action_items: true
+      
+      # Incluir classificação de urgência
+      include_urgency: true
+      
+      # Idioma do resumo
+      language: "pt-BR"
+      
+      # Modelo de IA a usar (configurado no agente)
+      # Opções dependem da configuração: "gemini-1.5-flash", "gemini-1.5-pro"
+      model: "gemini-1.5-flash"
+      
+      # Template do prompt para resumo (usa o padrão se não especificado)
+      # Você pode personalizar o prompt em templates/prompts-email-resumo.md
+      prompt_template: "default"
+
+  # -------------------------------------------------------------------------
+  # AÇÃO 3: Buscar eventos do dia
+  # -------------------------------------------------------------------------
+  # Esta ação conecta ao Google Calendar e busca os eventos do dia.
+  #
+  - action: "fetch_today_events"
+    description: "Buscar compromissos da agenda de hoje"
+    parameters:
+      # Calendários a consultar
+      # Use "primary" para o calendário principal ou IDs específicos
+      calendars:
+        - "primary"
+      
+      # Incluir eventos de dia inteiro
+      include_all_day: true
+      
+      # Incluir detalhes dos eventos (descrição, participantes, link)
+      include_details: true
+      
+      # Ordenar por horário de início
+      order_by: "start_time"
+
+  # -------------------------------------------------------------------------
+  # AÇÃO 4: Enviar briefing via Telegram
+  # -------------------------------------------------------------------------
+  # Esta ação compila todas as informações e envia o briefing formatado
+  # para o usuário via Telegram Bot.
+  #
+  - action: "send_briefing"
+    description: "Enviar briefing completo via Telegram"
+    parameters:
+      # Formato da mensagem
+      # Opções: "compact", "standard", "detailed"
+      format: "standard"
+      
+      # Incluir saudação personalizada baseada no horário
+      include_greeting: true
+      
+      # Incluir sugestões de ações prioritárias
+      include_suggestions: true
+      
+      # Incluir contagem de emails por categoria
+      include_email_stats: true
+      
+      # Incluir prévia do próximo compromisso
+      include_next_event: true
+      
+      # Usar formatação Markdown (negrito, itálico, etc.)
+      use_markdown: true
+      
+      # Incluir emojis para melhor visualização
+      use_emojis: true
+
+# -----------------------------------------------------------------------------
+# CONFIGURAÇÕES DE NOTIFICAÇÃO DE ERROS
+# -----------------------------------------------------------------------------
+# Define como o sistema deve notificar em caso de falhas na execução.
+#
+error_handling:
+  # Notificar usuário em caso de erro
+  notify_on_error: true
+  
+  # Número de tentativas antes de desistir
+  max_retries: 2
+  
+  # Intervalo entre tentativas (em segundos)
+  retry_interval: 30
+  
+  # Incluir detalhes técnicos na notificação de erro
+  include_error_details: true
+  
+  # Template de mensagem de erro
+  error_message_template: |
+    ⚠️ **Erro na Rotina Matinal**
+    
+    📅 Data: {{date}}
+    ❌ Erro: {{error_message}}
+    
+    Detalhes:
+    - Ação: {{failed_action}}
+    - Código: {{error_code}}
+    
+    💡 Verifique as configurações ou tente executar manualmente.
+
+# -----------------------------------------------------------------------------
+# CONFIGURAÇÕES AVANÇADAS (OPCIONAL)
+# -----------------------------------------------------------------------------
+advanced:
+  # Timeout máximo para execução da rotina (em segundos)
+  timeout: 120
+  
+  # Executar mesmo se a execução anterior ainda estiver em andamento
+  allow_concurrent: false
+  
+  # Registrar logs detalhados de execução
+  verbose_logging: true
+  
+  # Tags para organização (útil se você tiver muitas rotinas)
+  tags:
+    - "matinal"
+    - "emails"
+    - "briefing"
+    - "produtividade"
+
+# =============================================================================
+# EXEMPLOS DE PERSONALIZAÇÃO
+# =============================================================================
+#
+# EXEMPLO 1: Rotina mais cedo (06:00)
+# -----------------------------------
+# trigger:
+#   schedule: "0 6 * * 1-5"
+#
+# EXEMPLO 2: Incluir fins de semana
+# ---------------------------------
+# trigger:
+#   schedule: "0 8 * * *"
+#
+# EXEMPLO 3: Duas vezes ao dia (manhã e tarde)
+# -------------------------------------------
+# trigger:
+#   schedule: "0 8,14 * * 1-5"
+#
+# EXEMPLO 4: Apenas emails prioritários
+# -------------------------------------
+# actions:
+#   - action: "fetch_emails"
+#     parameters:
+#       filter: "is:unread is:important"
+#       limit: 5
+#
+# EXEMPLO 5: Briefing compacto (menos detalhes)
+# ---------------------------------------------
+# actions:
+#   - action: "generate_summary"
+#     parameters:
+#       format: "compact"
+#       include_action_items: false
+#   - action: "send_briefing"
+#     parameters:
+#       format: "compact"
+#       include_suggestions: false
+#
+# =============================================================================
+# COMO USAR ESTE TEMPLATE
+# =============================================================================
+#
+# 1. Copie este arquivo para sua configuração do OpenClaw
+# 2. Ajuste o horário no campo "schedule" conforme sua preferência
+# 3. Personalize os parâmetros das ações conforme necessário
+# 4. Salve e ative a rotina no painel do OpenClaw
+# 5. Teste usando o botão "Run Now" antes de confiar na execução automática
+#
+# Para mais informações, consulte:
+# - Módulo 9: workshop-inbox-zero/modulos/modulo-09-rotinas-automatizadas.md
+# - Documentação OpenClaw: https://docs.openclaw.io/automations
+#
+# =============================================================================

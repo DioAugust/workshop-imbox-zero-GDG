@@ -1,0 +1,556 @@
+# =============================================================================
+# ROTINA DE FOLLOW-UP - Template de Configuração
+# =============================================================================
+# 
+# Este arquivo contém a configuração completa para uma rotina de follow-up
+# de emails não respondidos no OpenClaw. Esta rotina identifica emails enviados
+# que não receberam resposta após um período configurável (padrão: 3 dias).
+#
+# Validates: Requirements 12.5
+# - 12.5: Rotina de follow-up de emails não respondidos
+#
+# Funcionalidades:
+# - Identifica emails enviados sem resposta há mais de X dias
+# - Gera lista priorizada de follow-ups pendentes
+# - Sugere ações e templates de follow-up
+# - Envia lembretes via Telegram
+#
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# CONFIGURAÇÃO PRINCIPAL DA ROTINA
+# -----------------------------------------------------------------------------
+routine:
+  # Identificador único da rotina (use nomes descritivos)
+  name: "Rotina Follow-up"
+  
+  # Descrição para referência (aparece no painel do OpenClaw)
+  description: "Identificar emails enviados sem resposta e sugerir follow-ups"
+  
+  # Versão da configuração (útil para controle de mudanças)
+  version: "1.0.0"
+
+# -----------------------------------------------------------------------------
+# CONFIGURAÇÃO DO TRIGGER (GATILHO)
+# -----------------------------------------------------------------------------
+trigger:
+  # Tipo de trigger: schedule (agendado), event (baseado em evento), manual
+  type: "schedule"
+  
+  # Cron expression para agendamento
+  # Formato: minuto hora dia-do-mês mês dia-da-semana
+  # 
+  # Exemplos para rotina de follow-up:
+  #   "0 17 * * 1-5"  -> 17:00, segunda a sexta (padrão - fim do expediente)
+  #   "0 16 * * 1-5"  -> 16:00, segunda a sexta (mais cedo)
+  #   "0 9 * * 1"     -> 09:00, apenas segundas (revisão semanal)
+  #   "0 17 * * 1,3,5"-> 17:00, seg/qua/sex (dias alternados)
+  #   "0 18 * * 5"    -> 18:00, apenas sextas (revisão semanal)
+  #
+  schedule: "0 17 * * 1-5"
+  
+  # Fuso horário para o agendamento
+  # Lista completa: https://en.wikipedia.org/wiki/List_of_tz_database_time_zones
+  #
+  # Fusos horários brasileiros comuns:
+  #   America/Sao_Paulo     -> Horário de Brasília (BRT/BRST)
+  #   America/Manaus        -> Horário do Amazonas (AMT)
+  #   America/Recife        -> Horário de Brasília (sem horário de verão)
+  #   America/Rio_Branco    -> Horário do Acre (ACT)
+  #
+  timezone: "America/Sao_Paulo"
+  
+  # Status da rotina (true = ativa, false = pausada)
+  enabled: true
+
+# -----------------------------------------------------------------------------
+# CRITÉRIOS DE SELEÇÃO DE EMAILS
+# -----------------------------------------------------------------------------
+# Define os critérios para identificar emails que precisam de follow-up.
+# Estes critérios são fundamentais para a eficácia da rotina.
+#
+selection_criteria:
+  # -------------------------------------------------------------------------
+  # Critério principal: Tempo sem resposta
+  # -------------------------------------------------------------------------
+  # Número mínimo de dias sem resposta para considerar como pendente
+  # Recomendação: 3 dias para emails profissionais
+  #
+  # Valores sugeridos por contexto:
+  #   1-2 dias  -> Emails urgentes ou de clientes importantes
+  #   3 dias    -> Padrão para comunicação profissional (RECOMENDADO)
+  #   5-7 dias  -> Comunicação menos urgente ou networking
+  #   14+ dias  -> Projetos de longo prazo ou follow-ups esporádicos
+  #
+  days_without_response: 3
+  
+  # -------------------------------------------------------------------------
+  # Critério de importância
+  # -------------------------------------------------------------------------
+  # Filtrar apenas emails marcados como importantes
+  # Opções: true (apenas importantes), false (todos os emails)
+  #
+  only_important: false
+  
+  # -------------------------------------------------------------------------
+  # Critério de labels/categorias
+  # -------------------------------------------------------------------------
+  # Incluir apenas emails com labels específicos
+  # Deixe vazio para incluir todos os emails enviados
+  #
+  include_labels:
+    # - "trabalho"
+    # - "clientes"
+    # - "projetos"
+    # - "aguardando_resposta"
+  
+  # Excluir emails com labels específicos
+  # Útil para ignorar newsletters, notificações automáticas, etc.
+  #
+  exclude_labels:
+    - "newsletter"
+    - "automatico"
+    - "nao_rastrear"
+    - "respondido"
+  
+  # -------------------------------------------------------------------------
+  # Critério de remetentes
+  # -------------------------------------------------------------------------
+  # Priorizar emails para remetentes específicos
+  # Estes aparecerão primeiro na lista de follow-ups
+  #
+  priority_recipients:
+    # - "cliente-vip@empresa.com"
+    # - "gestor@empresa.com"
+    # - "parceiro@empresa.com"
+  
+  # Excluir emails para remetentes específicos
+  # Útil para ignorar emails para sistemas automáticos
+  #
+  exclude_recipients:
+    - "noreply@"
+    - "no-reply@"
+    - "donotreply@"
+    - "mailer-daemon@"
+    - "postmaster@"
+  
+  # -------------------------------------------------------------------------
+  # Critério de assunto
+  # -------------------------------------------------------------------------
+  # Excluir emails com palavras-chave específicas no assunto
+  # Útil para ignorar confirmações automáticas, recibos, etc.
+  #
+  exclude_subject_keywords:
+    - "Confirmação automática"
+    - "Recibo de"
+    - "Notificação de"
+    - "Auto-reply"
+    - "Out of office"
+    - "Fora do escritório"
+  
+  # -------------------------------------------------------------------------
+  # Limite de resultados
+  # -------------------------------------------------------------------------
+  # Número máximo de emails a incluir na lista de follow-up
+  # Recomendação: 10-15 para não sobrecarregar
+  #
+  max_results: 15
+
+# -----------------------------------------------------------------------------
+# AÇÕES DA ROTINA
+# -----------------------------------------------------------------------------
+# As ações são executadas em sequência, na ordem definida abaixo.
+# Cada ação pode ter parâmetros opcionais para personalização.
+#
+actions:
+  # -------------------------------------------------------------------------
+  # AÇÃO 1: Buscar emails enviados sem resposta
+  # -------------------------------------------------------------------------
+  # Esta ação conecta ao Gmail e busca emails enviados que não
+  # receberam resposta dentro do período configurado.
+  #
+  - action: "check_pending_emails"
+    description: "Buscar emails enviados sem resposta há mais de 3 dias"
+    parameters:
+      # Usar critérios definidos na seção selection_criteria
+      use_selection_criteria: true
+      
+      # Filtro adicional do Gmail (query syntax)
+      # Referência: https://support.google.com/mail/answer/7190
+      #
+      # Exemplos de filtros:
+      #   "in:sent"                    -> Apenas emails enviados
+      #   "in:sent -has:userlabels"    -> Enviados sem labels
+      #   "in:sent is:important"       -> Enviados e importantes
+      #   "in:sent to:@empresa.com"    -> Enviados para domínio específico
+      #
+      gmail_filter: "in:sent"
+      
+      # Verificar se houve resposta na thread
+      # true = verifica se alguém respondeu na mesma thread
+      # false = apenas verifica se o email foi enviado
+      check_thread_replies: true
+      
+      # Incluir informações do destinatário
+      include_recipient_info: true
+      
+      # Ordenar por data (mais antigos primeiro = mais urgentes)
+      order_by: "date_asc"
+
+  # -------------------------------------------------------------------------
+  # AÇÃO 2: Gerar lista de follow-ups
+  # -------------------------------------------------------------------------
+  # Esta ação usa o Gemini para analisar os emails pendentes e
+  # gerar uma lista priorizada de follow-ups necessários.
+  #
+  - action: "generate_followup_list"
+    description: "Gerar lista priorizada de follow-ups usando IA"
+    parameters:
+      # Formato da lista
+      # Opções: "compact" (resumido), "standard" (equilibrado), "detailed" (completo)
+      format: "standard"
+      
+      # Incluir análise de urgência
+      # A IA avalia a urgência baseada no conteúdo e tempo decorrido
+      include_urgency_analysis: true
+      
+      # Incluir sugestão de ação
+      # A IA sugere o tipo de follow-up mais adequado
+      include_action_suggestion: true
+      
+      # Incluir contexto do email original
+      # Resumo breve do que foi enviado originalmente
+      include_original_context: true
+      
+      # Agrupar por categoria
+      # Opções: "none", "recipient", "urgency", "date"
+      group_by: "urgency"
+      
+      # Idioma da análise
+      language: "pt-BR"
+      
+      # Modelo de IA a usar
+      model: "gemini-1.5-flash"
+      
+      # Template do prompt (usa o padrão se não especificado)
+      prompt_template: "default"
+
+  # -------------------------------------------------------------------------
+  # AÇÃO 3: Gerar templates de follow-up
+  # -------------------------------------------------------------------------
+  # Esta ação gera sugestões de mensagens de follow-up para cada
+  # email pendente, facilitando a ação do usuário.
+  #
+  - action: "generate_followup_templates"
+    description: "Gerar sugestões de mensagens de follow-up"
+    parameters:
+      # Gerar templates apenas para os N primeiros emails
+      # (os mais urgentes/prioritários)
+      generate_for_top: 5
+      
+      # Tipos de template a gerar
+      # Opções: "gentle" (gentil), "direct" (direto), "urgent" (urgente)
+      template_types:
+        - "gentle"
+        - "direct"
+      
+      # Incluir variações de tom
+      include_tone_variations: true
+      
+      # Personalizar com nome do destinatário
+      personalize_with_name: true
+      
+      # Idioma dos templates
+      language: "pt-BR"
+      
+      # Modelo de IA a usar
+      model: "gemini-1.5-flash"
+
+  # -------------------------------------------------------------------------
+  # AÇÃO 4: Enviar lembrete via Telegram
+  # -------------------------------------------------------------------------
+  # Esta ação compila todas as informações e envia o lembrete
+  # de follow-ups pendentes para o usuário via Telegram Bot.
+  #
+  - action: "send_reminder"
+    description: "Enviar lista de follow-ups pendentes via Telegram"
+    parameters:
+      # Formato da mensagem
+      # Opções: "compact", "standard", "detailed"
+      format: "standard"
+      
+      # Incluir saudação contextual
+      include_greeting: true
+      
+      # Incluir estatísticas de follow-up
+      # (total pendente, por urgência, etc.)
+      include_statistics: true
+      
+      # Incluir lista detalhada de emails
+      include_email_list: true
+      
+      # Incluir sugestões de templates
+      include_templates: true
+      
+      # Limite de emails a mostrar na mensagem
+      # (para não sobrecarregar a mensagem)
+      max_emails_in_message: 10
+      
+      # Usar formatação Markdown (negrito, itálico, etc.)
+      use_markdown: true
+      
+      # Incluir emojis para melhor visualização
+      use_emojis: true
+      
+      # Incluir botões de ação rápida
+      # (se suportado pelo bot)
+      include_quick_actions: true
+      
+      # Incluir separadores visuais entre seções
+      use_section_dividers: true
+
+# -----------------------------------------------------------------------------
+# TEMPLATES DE FOLLOW-UP
+# -----------------------------------------------------------------------------
+# Templates pré-definidos para diferentes situações de follow-up.
+# Estes templates são usados como base pela IA para gerar sugestões.
+#
+followup_templates:
+  # Template gentil (primeira tentativa de follow-up)
+  gentle:
+    subject_prefix: "Re: "
+    body: |
+      Olá {{recipient_name}},
+      
+      Espero que esteja bem! Estou fazendo um follow-up sobre o email 
+      que enviei {{days_ago}} dias atrás sobre "{{original_subject}}".
+      
+      Gostaria de saber se teve a oportunidade de analisar e se há 
+      algo que eu possa esclarecer.
+      
+      Fico no aguardo do seu retorno.
+      
+      Atenciosamente,
+      {{sender_name}}
+  
+  # Template direto (segunda tentativa ou assuntos importantes)
+  direct:
+    subject_prefix: "Follow-up: "
+    body: |
+      Olá {{recipient_name}},
+      
+      Estou retomando o contato sobre "{{original_subject}}" enviado 
+      em {{original_date}}.
+      
+      Poderia me dar um retorno sobre este assunto? Se preferir, 
+      podemos agendar uma breve ligação para discutir.
+      
+      Agradeço a atenção.
+      
+      {{sender_name}}
+  
+  # Template urgente (assuntos críticos ou muito atrasados)
+  urgent:
+    subject_prefix: "URGENTE - Follow-up: "
+    body: |
+      Olá {{recipient_name}},
+      
+      Preciso de um retorno urgente sobre "{{original_subject}}".
+      
+      Este assunto está pendente há {{days_ago}} dias e preciso de 
+      uma definição para prosseguir.
+      
+      Por favor, me retorne o mais breve possível ou indique a 
+      melhor pessoa para tratar deste tema.
+      
+      Obrigado,
+      {{sender_name}}
+
+# -----------------------------------------------------------------------------
+# CONFIGURAÇÕES DE NOTIFICAÇÃO DE ERROS
+# -----------------------------------------------------------------------------
+# Define como o sistema deve notificar em caso de falhas na execução.
+#
+error_handling:
+  # Notificar usuário em caso de erro
+  notify_on_error: true
+  
+  # Número de tentativas antes de desistir
+  max_retries: 2
+  
+  # Intervalo entre tentativas (em segundos)
+  retry_interval: 30
+  
+  # Incluir detalhes técnicos na notificação de erro
+  include_error_details: true
+  
+  # Template de mensagem de erro
+  error_message_template: |
+    ⚠️ **Erro na Rotina de Follow-up**
+    
+    📅 Data: {{date}}
+    ❌ Erro: {{error_message}}
+    
+    Detalhes:
+    - Ação: {{failed_action}}
+    - Código: {{error_code}}
+    
+    💡 Verifique as configurações ou tente executar manualmente.
+
+# -----------------------------------------------------------------------------
+# CONFIGURAÇÕES AVANÇADAS (OPCIONAL)
+# -----------------------------------------------------------------------------
+advanced:
+  # Timeout máximo para execução da rotina (em segundos)
+  timeout: 150
+  
+  # Executar mesmo se a execução anterior ainda estiver em andamento
+  allow_concurrent: false
+  
+  # Registrar logs detalhados de execução
+  verbose_logging: true
+  
+  # Armazenar histórico de follow-ups enviados
+  # (evita sugerir follow-up para emails já tratados)
+  track_followup_history: true
+  
+  # Período de retenção do histórico (em dias)
+  history_retention_days: 30
+  
+  # Tags para organização (útil se você tiver muitas rotinas)
+  tags:
+    - "followup"
+    - "emails"
+    - "pendentes"
+    - "produtividade"
+
+# =============================================================================
+# EXEMPLOS DE PERSONALIZAÇÃO
+# =============================================================================
+#
+# EXEMPLO 1: Follow-up mais frequente (diário às 16:00)
+# -----------------------------------------------------
+# trigger:
+#   schedule: "0 16 * * 1-5"
+#
+# EXEMPLO 2: Follow-up semanal (sextas às 17:00)
+# ----------------------------------------------
+# trigger:
+#   schedule: "0 17 * * 5"
+#
+# EXEMPLO 3: Critério mais rigoroso (apenas 2 dias)
+# -------------------------------------------------
+# selection_criteria:
+#   days_without_response: 2
+#   only_important: true
+#
+# EXEMPLO 4: Critério mais relaxado (7 dias)
+# ------------------------------------------
+# selection_criteria:
+#   days_without_response: 7
+#   max_results: 20
+#
+# EXEMPLO 5: Foco em clientes específicos
+# ---------------------------------------
+# selection_criteria:
+#   days_without_response: 2
+#   priority_recipients:
+#     - "@cliente-vip.com"
+#     - "@parceiro-estrategico.com"
+#   include_labels:
+#     - "clientes"
+#     - "vendas"
+#
+# EXEMPLO 6: Apenas emails de trabalho
+# ------------------------------------
+# selection_criteria:
+#   days_without_response: 3
+#   include_labels:
+#     - "trabalho"
+#   exclude_labels:
+#     - "pessoal"
+#     - "newsletter"
+#
+# EXEMPLO 7: Notificação compacta (menos detalhes)
+# ------------------------------------------------
+# actions:
+#   - action: "send_reminder"
+#     parameters:
+#       format: "compact"
+#       include_templates: false
+#       max_emails_in_message: 5
+#
+# EXEMPLO 8: Múltiplas execuções por dia
+# --------------------------------------
+# trigger:
+#   schedule: "0 9,17 * * 1-5"  # 09:00 e 17:00
+#
+# =============================================================================
+# EXEMPLO DE SAÍDA DO LEMBRETE DE FOLLOW-UP
+# =============================================================================
+#
+# 📬 **Lembrete de Follow-ups Pendentes**
+#
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 📊 **Resumo**
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# • Total de emails aguardando resposta: 7
+# • 🔴 Alta urgência: 2
+# • 🟡 Média urgência: 3
+# • 🟢 Baixa urgência: 2
+#
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 🔴 **Alta Urgência** (> 7 dias)
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+#
+# 1️⃣ **Proposta comercial - Cliente ABC**
+#    📧 Para: joao@clienteabc.com
+#    📅 Enviado: 10 dias atrás
+#    💡 Sugestão: Ligar para confirmar recebimento
+#
+# 2️⃣ **Aprovação de orçamento**
+#    📧 Para: maria@empresa.com
+#    📅 Enviado: 8 dias atrás
+#    💡 Sugestão: Enviar follow-up direto
+#
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 🟡 **Média Urgência** (3-7 dias)
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+#
+# 3️⃣ **Reunião de alinhamento**
+#    📧 Para: pedro@parceiro.com
+#    📅 Enviado: 5 dias atrás
+#    💡 Sugestão: Enviar follow-up gentil
+#
+# [... mais emails ...]
+#
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 📝 **Template Sugerido para Follow-up**
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+#
+# "Olá [Nome], espero que esteja bem! Estou fazendo 
+# um follow-up sobre [assunto]. Gostaria de saber 
+# se teve a oportunidade de analisar..."
+#
+# 💡 Dica: Responda com o número do email para ver 
+# opções de follow-up ou digite "ignorar [número]" 
+# para remover da lista.
+#
+# =============================================================================
+# COMO USAR ESTE TEMPLATE
+# =============================================================================
+#
+# 1. Copie este arquivo para sua configuração do OpenClaw
+# 2. Ajuste o critério "days_without_response" conforme sua necessidade
+# 3. Configure os labels e remetentes a incluir/excluir
+# 4. Ajuste o horário no campo "schedule" conforme sua preferência
+# 5. Personalize os templates de follow-up com seu estilo
+# 6. Salve e ative a rotina no painel do OpenClaw
+# 7. Teste usando o botão "Run Now" antes de confiar na execução automática
+#
+# Para mais informações, consulte:
+# - Módulo 5: workshop-inbox-zero/modulos/modulo-05-proposta-respostas.md
+# - Módulo 9: workshop-inbox-zero/modulos/modulo-09-rotinas-automatizadas.md
+# - Documentação OpenClaw: https://docs.openclaw.io/automations
+#
+# =============================================================================
