@@ -1,13 +1,13 @@
-# Módulo 1: Configuração Inicial do OpenClaw
+# Módulo 1: Configuração Inicial do OpenClaw + Telegram Bot
 
 ## Visão Geral
 
 | Informação | Detalhe |
 |------------|---------|
-| **Duração estimada** | 30-45 minutos |
-| **Objetivo** | Criar conta no OpenClaw e entender a plataforma |
-| **Resultado esperado** | Conta ativa e funcional em até 5 minutos |
-| **Pré-requisitos** | Navegador web atualizado, email válido |
+| **Duração estimada** | 40-50 minutos |
+| **Objetivo** | Criar conta no OpenClaw, configurar Telegram Bot e entender a plataforma |
+| **Resultado esperado** | Conta ativa com Bot do Telegram funcionando |
+| **Pré-requisitos** | Navegador web atualizado, email válido, Telegram instalado |
 
 ---
 
@@ -179,6 +179,128 @@ Preencha os campos:
 
 ---
 
+## Configurando o Telegram Bot
+
+O Telegram será sua interface principal para conversar com o assistente. Vamos configurá-lo agora como parte do quickstart do OpenClaw.
+
+### Por que configurar o Telegram agora?
+
+- 📱 É a interface que você usará para interagir com seu assistente
+- ⚡ Faz parte do fluxo de configuração inicial do OpenClaw
+- ✅ Permite testar as integrações conforme avançamos nos módulos
+
+---
+
+### Passo 1: Criar o Bot no Telegram via BotFather
+
+1. **Abra o Telegram** (app ou web: https://web.telegram.org)
+2. Na barra de busca, digite: **@BotFather**
+3. Selecione o resultado com ícone verificado (✓)
+4. Clique em **"Iniciar"** ou **"Start"**
+
+> ⚠️ **CUIDADO:** Certifique-se de que é o BotFather oficial (com verificação azul)
+
+---
+
+### Passo 2: Criar Novo Bot
+
+1. Digite o comando: `/newbot`
+2. O BotFather perguntará o **nome do bot**
+   - Responda: `Assistente Inbox Zero`
+3. O BotFather pedirá um **username único** (deve terminar com 'bot')
+   - Responda: `seu_inbox_zero_bot` (substitua 'seu' por algo único, ex: `joao_inbox_zero_bot`)
+
+---
+
+### Passo 3: Obter e Guardar o Token
+
+Após criar o bot, o BotFather enviará uma mensagem com o token:
+
+```
+Done! Congratulations on your new bot.
+Use this token to access the HTTP API:
+123456789:ABCdefGHIjklMNOpqrsTUVwxyz
+```
+
+> ⚠️ **MUITO IMPORTANTE:**
+> - Copie o token COMPLETO (números + letras após os dois pontos)
+> - Guarde em local seguro (gerenciador de senhas ou documento privado)
+> - **NUNCA compartilhe este token** - ele dá acesso total ao seu bot
+
+---
+
+### Passo 4: Configurar Comandos no BotFather
+
+Para que os comandos apareçam no menu do Telegram:
+
+1. No chat com BotFather, digite: `/setcommands`
+2. Selecione seu bot
+3. Cole a lista de comandos:
+
+```
+start - Iniciar interação com o assistente
+emails - Listar emails não lidos
+resumo - Resumo do dia (emails + agenda)
+agenda - Ver agenda de hoje
+ajuda - Lista de comandos disponíveis
+```
+
+---
+
+### Passo 5: Conectar o Telegram ao OpenClaw
+
+1. **Volte ao OpenClaw** (https://openclaw.io)
+2. No menu lateral, clique em **"Integrations"**
+3. Procure por **"Telegram"** na lista
+4. Clique em **"Connect"** ou **"Conectar"**
+
+---
+
+### Passo 6: Inserir o Token do Bot
+
+1. No campo **"Bot Token"**, cole o token que você copiou do BotFather
+2. Verifique se não há espaços extras
+3. Clique em **"Validate"** para testar a conexão
+
+```
+Campo: Bot Token
+Valor: 123456789:ABCdefGHIjklMNOpqrsTUVwxyz (seu token)
+```
+
+---
+
+### Passo 7: Configurar o Webhook
+
+O OpenClaw gerará automaticamente a URL do webhook:
+
+```
+https://openclaw.io/webhook/telegram/abc123xyz
+```
+
+1. Verifique se o status mostra **"Connected"** ou **"Conectado"**
+2. Clique em **"Save"** para finalizar
+
+---
+
+### Passo 8: Vincular ao seu Agente
+
+1. Na configuração do Telegram, selecione o agente **"Assistente Inbox Zero"**
+2. Clique em **"Save"**
+
+---
+
+### Passo 9: Testar a Conexão
+
+1. No Telegram, busque pelo username do seu bot (ex: `@seu_inbox_zero_bot`)
+2. Clique em **"Iniciar"** ou **"Start"**
+3. Digite: `/start`
+
+**Resposta esperada:** Uma mensagem de boas-vindas do assistente.
+
+> 📝 **Nota:** Se o assistente não responder ainda, não se preocupe! Vamos configurar o Gemini no próximo módulo para que ele possa processar e responder mensagens.
+
+---
+
 ## Verificação: Sua Conta Está Pronta?
 
 Use este checklist para confirmar que tudo está funcionando:
@@ -191,6 +313,11 @@ Use este checklist para confirmar que tudo está funcionando:
 - [ ] Consigo navegar pelo menu lateral
 - [ ] Criei meu primeiro agente "Assistente Inbox Zero"
 - [ ] O agente aparece na lista de agentes
+- [ ] Criei o bot no Telegram via BotFather
+- [ ] Guardei o token do bot em local seguro
+- [ ] Conectei o Telegram ao OpenClaw
+- [ ] O status do Telegram mostra "Connected"
+- [ ] Vinculei o Telegram ao meu agente
 
 ---
 
@@ -198,13 +325,15 @@ Use este checklist para confirmar que tudo está funcionando:
 
 | Etapa | Tempo Estimado |
 |-------|----------------|
-| Criar conta | 2 minutos |
+| Criar conta OpenClaw | 2 minutos |
 | Completar perfil | 1 minuto |
 | Explorar interface | 5 minutos |
 | Criar primeiro agente | 2 minutos |
-| **Total** | **~10 minutos** |
+| Criar bot no Telegram | 5 minutos |
+| Conectar Telegram ao OpenClaw | 5 minutos |
+| **Total** | **~20 minutos** |
 
-> ✨ **Meta:** Conta ativa e funcional em até 5 minutos (sem contar exploração da interface)
+> ✨ **Meta:** Conta ativa com Telegram configurado em até 20 minutos
 
 ---
 
@@ -474,6 +603,109 @@ Se nenhuma das soluções acima resolveu seu problema:
 
 ---
 
+### 📱 Problemas com Telegram Bot
+
+#### "Bot não responde às mensagens"
+
+**Sintomas:**
+- Você envia mensagem mas não recebe resposta
+- Comando /start não funciona
+
+**Soluções:**
+
+1. **Verificar se o token está correto:**
+   - No OpenClaw, vá em Integrations → Telegram
+   - Verifique se o token foi colado corretamente (sem espaços)
+   - Se necessário, copie novamente do BotFather
+
+2. **Verificar status da conexão:**
+   - O status deve mostrar "Connected"
+   - Se mostrar "Disconnected", clique em "Reconnect"
+
+3. **Verificar se o agente está vinculado:**
+   - Na configuração do Telegram, confirme que o agente "Assistente Inbox Zero" está selecionado
+
+4. **Aguardar configuração do Gemini:**
+   - O bot só responderá de forma inteligente após configurar o Gemini (Módulo 2)
+   - Por enquanto, pode mostrar apenas mensagens básicas
+
+---
+
+#### "Erro: Token inválido" ou "401 Unauthorized"
+
+**Sintomas:**
+- Mensagem de erro ao salvar configuração
+- Token não é aceito
+
+**Soluções:**
+
+1. **Copiar token novamente:**
+   - Vá ao chat com @BotFather
+   - Digite `/mybots`
+   - Selecione seu bot
+   - Clique em "API Token"
+   - Copie o token completo
+
+2. **Verificar formato do token:**
+   - Deve ter formato: `números:letras`
+   - Exemplo: `123456789:ABCdefGHIjklMNOpqrsTUVwxyz`
+   - Não deve ter espaços antes ou depois
+
+3. **Gerar novo token (se necessário):**
+   - No BotFather, vá em `/mybots` → seu bot → "Revoke current token"
+   - Um novo token será gerado
+   - Use o novo token no OpenClaw
+
+---
+
+#### "Webhook não configurado" ou "Webhook error"
+
+**Sintomas:**
+- Erro relacionado a webhook
+- Bot criado mas não conecta
+
+**Soluções:**
+
+1. **Reconectar a integração:**
+   - No OpenClaw, desconecte o Telegram
+   - Aguarde 10 segundos
+   - Conecte novamente
+
+2. **Verificar se o bot não está em uso:**
+   - Um bot só pode ter um webhook ativo
+   - Se você usou o mesmo bot em outro serviço, desconecte lá primeiro
+
+3. **Criar novo bot:**
+   - Se o problema persistir, crie um novo bot no BotFather
+   - Use o novo token no OpenClaw
+
+---
+
+#### "Comandos não aparecem no menu do Telegram"
+
+**Sintomas:**
+- Ao digitar "/" não aparecem os comandos
+- Menu de comandos vazio
+
+**Soluções:**
+
+1. **Configurar comandos no BotFather:**
+   - Vá ao chat com @BotFather
+   - Digite `/setcommands`
+   - Selecione seu bot
+   - Cole a lista de comandos
+
+2. **Reiniciar o app do Telegram:**
+   - Feche completamente o Telegram
+   - Abra novamente
+   - Os comandos devem aparecer
+
+3. **Limpar cache do Telegram:**
+   - Configurações → Dados e Armazenamento → Uso de Armazenamento
+   - Limpe o cache
+
+---
+
 ## Próximos Passos
 
 Agora que você tem sua conta OpenClaw configurada e seu primeiro agente criado, no **Módulo 2** vamos:
@@ -493,8 +725,10 @@ Agora que você tem sua conta OpenClaw configurada e seu primeiro agente criado,
 | Conceitos de integrações entendidos | ✅ |
 | Navegação na interface dominada | ✅ |
 | Primeiro agente criado | ✅ |
+| Bot do Telegram criado | ✅ |
+| Telegram conectado ao OpenClaw | ✅ |
 
-**Parabéns!** Você completou o Módulo 1 e está pronto para dar vida ao seu assistente de IA.
+**Parabéns!** Você completou o Módulo 1 e tem sua infraestrutura básica pronta. Agora vamos dar inteligência ao seu assistente!
 
 ---
 
@@ -506,4 +740,4 @@ Agora que você tem sua conta OpenClaw configurada e seu primeiro agente criado,
 
 ---
 
-*Validates: Requirements 4.1, 4.2, 4.3, 4.4, 4.5, 4.6*
+*Validates: Requirements 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 13.1, 13.2*

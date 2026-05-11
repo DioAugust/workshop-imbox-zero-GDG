@@ -499,7 +499,6 @@ Se nenhuma das soluções acima resolveu seu problema:
 2. **Recursos de ajuda:**
    - Documentação Gemini: https://ai.google.dev/docs
    - Documentação OpenClaw: https://docs.openclaw.io
-   - Fórum da comunidade Google AI: https://discuss.ai.google.dev
 
 3. **Durante o workshop:**
    - Levante a mão para o instrutor

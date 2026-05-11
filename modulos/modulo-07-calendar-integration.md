@@ -1,13 +1,28 @@
-# Módulo 7: Integração com Google Calendar
+# Módulo 7: Integração com Google Calendar via Google Cloud Console
 
 ## Visão Geral
 
 | Informação | Detalhe |
 |------------|---------|
 | **Duração estimada** | 30-45 minutos |
-| **Objetivo** | Conectar seu Google Calendar ao assistente OpenClaw via OAuth |
+| **Objetivo** | Habilitar Calendar API e conectar ao OpenClaw usando o projeto existente |
 | **Resultado esperado** | Assistente com acesso seguro à sua agenda |
-| **Pré-requisitos** | Módulos 1 a 6 concluídos, conta Google com Calendar ativo |
+| **Pré-requisitos** | Módulos 1 a 6 concluídos, projeto Google Cloud já criado (Módulo 3) |
+
+---
+
+## Reaproveitando o Projeto do Google Cloud
+
+No **Módulo 3**, você já criou um projeto no Google Cloud Console e configurou credenciais OAuth para o Gmail. Agora vamos **adicionar a Calendar API ao mesmo projeto**, o que simplifica a gestão e permite usar as mesmas credenciais.
+
+### Vantagens de Usar o Mesmo Projeto
+
+| Aspecto | Projetos Separados | Mesmo Projeto ✅ |
+|---------|-------------------|------------------|
+| Credenciais | Múltiplos Client IDs | Um único Client ID |
+| Gestão | Mais complexa | Simplificada |
+| Tela de consentimento | Configurar novamente | Já configurada |
+| Usuários de teste | Adicionar novamente | Já adicionados |
 
 ---
 
@@ -208,6 +223,111 @@ https://www.googleapis.com/auth/calendar.events
 
 ---
 
+## Passo a Passo: Configurando a Calendar API no Google Cloud
+
+Como você já tem um projeto configurado do Módulo 3, agora só precisamos habilitar a Calendar API e adicionar os escopos necessários.
+
+### Parte 1: Habilitar a Google Calendar API
+
+#### Passo 1: Acessar o Google Cloud Console
+
+1. Abra seu navegador
+2. Acesse: **https://console.cloud.google.com**
+3. Faça login com a mesma conta Google usada no Módulo 3
+4. Certifique-se de que o projeto **"inbox-zero-workshop"** está selecionado no topo
+
+> 💡 **Dica:** Se não estiver selecionado, clique no seletor de projetos e escolha "inbox-zero-workshop".
+
+---
+
+#### Passo 2: Acessar a Biblioteca de APIs
+
+1. No menu lateral esquerdo, clique em **"APIs e serviços"**
+2. Clique em **"Biblioteca"**
+
+---
+
+#### Passo 3: Buscar e Habilitar a Google Calendar API
+
+1. Na barra de pesquisa, digite: **Google Calendar API**
+2. Clique no resultado **"Google Calendar API"** (ícone do Calendar)
+3. Na página da API, clique no botão **"Ativar"** ou **"Enable"**
+4. Aguarde a ativação (alguns segundos)
+
+**Confirmação:** Você verá a página de gerenciamento da Calendar API, indicando que está ativa.
+
+---
+
+### Parte 2: Adicionar Escopos do Calendar à Tela de Consentimento
+
+#### Passo 4: Acessar Configuração OAuth
+
+1. No menu lateral, clique em **"APIs e serviços"**
+2. Clique em **"Tela de permissão OAuth"**
+3. Clique em **"Editar app"**
+
+---
+
+#### Passo 5: Adicionar Escopos do Calendar
+
+1. Avance até a seção **"Escopos"**
+2. Clique em **"Adicionar ou remover escopos"**
+3. Procure e marque os seguintes escopos:
+
+| Escopo | Descrição |
+|--------|-----------|
+| `https://www.googleapis.com/auth/calendar.readonly` | Ver eventos |
+| `https://www.googleapis.com/auth/calendar.events` | Gerenciar eventos |
+
+4. Clique em **"Atualizar"**
+5. Clique em **"Salvar e continuar"** até finalizar
+
+---
+
+### Parte 3: Verificar Credenciais Existentes
+
+As credenciais OAuth que você criou no Módulo 3 já funcionam para o Calendar! Não é necessário criar novas credenciais.
+
+#### Passo 6: Confirmar Credenciais
+
+1. No menu lateral, clique em **"APIs e serviços"**
+2. Clique em **"Credenciais"**
+3. Verifique que a credencial **"OpenClaw Integration"** ainda existe
+4. Se precisar ver o Client ID novamente, clique no nome da credencial
+
+> 📝 **Nota:** O Client Secret só é mostrado uma vez. Se você perdeu, pode criar um novo clicando em "Adicionar chave secreta".
+
+---
+
+### Parte 4: Configurar no OpenClaw
+
+#### Passo 7: Acessar Integrações no OpenClaw
+
+1. Faça login no OpenClaw: https://openclaw.io
+2. No menu lateral, clique em **"Integrations"**
+3. Procure por **"Google Calendar"**
+
+---
+
+#### Passo 8: Configurar Credenciais (Se Necessário)
+
+Se você já configurou as credenciais para o Gmail com a opção "Custom OAuth", o Calendar pode usar as mesmas credenciais automaticamente.
+
+**Se precisar configurar manualmente:**
+
+1. Clique no card do **Google Calendar**
+2. Procure a opção **"Usar credenciais próprias"** ou **"Custom OAuth"**
+3. Use as mesmas credenciais do Gmail:
+
+| Campo | Valor |
+|-------|-------|
+| **Client ID** | O mesmo Client ID usado no Gmail |
+| **Client Secret** | O mesmo Client Secret usado no Gmail |
+
+4. Clique em **"Salvar"**
+
+---
+
 ## Passo a Passo: Autorizando o Acesso ao Google Calendar
 
 Agora vamos conectar seu Google Calendar ao OpenClaw. O processo é muito similar ao que você fez com o Gmail.
@@ -359,14 +479,19 @@ Use este checklist para confirmar que tudo está funcionando:
 
 ### ✅ Checklist de Validação
 
-- [ ] Entendi os escopos de permissão do Calendar (readonly, events)
-- [ ] Compreendi a diferença entre leitura e gerenciamento de eventos
-- [ ] Revisei as questões de segurança
-- [ ] Iniciei a conexão Google Calendar no OpenClaw
-- [ ] Selecionei a mesma conta Google do Gmail
-- [ ] Revisei e autorizei as permissões
+**Google Cloud Console:**
+- [ ] Acessei o projeto "inbox-zero-workshop" existente
+- [ ] Habilitei a Google Calendar API
+- [ ] Adicionei os escopos do Calendar à tela de consentimento
+- [ ] Confirmei que as credenciais OAuth existentes funcionam
+
+**OpenClaw:**
+- [ ] Configurei a integração Google Calendar (usando mesmas credenciais do Gmail)
+- [ ] Autorizei o acesso via tela de consentimento
 - [ ] Confirmei que o status está "Conectado"
 - [ ] Habilitei Google Calendar no meu agente
+
+**Testes:**
 - [ ] Testei acesso básico ao Calendar
 - [ ] Testei consulta de agenda de hoje
 - [ ] Testei verificação de disponibilidade

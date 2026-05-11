@@ -1,0 +1,469 @@
+# =============================================================================
+# CONFIGURAÇÃO DO TELEGRAM BOT
+# =============================================================================
+#
+# Este arquivo contém a configuração completa do Telegram Bot para integração
+# com o assistente OpenClaw do workshop "Inbox Zero com IA".
+#
+# Validates: Requirements 13.1, 13.2
+# - 13.1: Interface de chat via Telegram
+# - 13.2: Comandos naturais suportados
+#
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# CONFIGURAÇÃO PRINCIPAL DO BOT
+# -----------------------------------------------------------------------------
+telegram_bot:
+  # Token de autenticação do bot (obtido via @BotFather)
+  # IMPORTANTE: Use variável de ambiente para segurança
+  # NUNCA commite o token diretamente no arquivo
+  token: "${TELEGRAM_BOT_TOKEN}"
+  
+  # URL do webhook para receber mensagens do Telegram
+  # O OpenClaw gera esta URL automaticamente ao configurar a integração
+  # Formato: https://openclaw.io/webhook/telegram/{AGENT_ID}
+  webhook_url: "https://openclaw.io/webhook/telegram/${AGENT_ID}"
+  
+  # Informações do bot (configuradas via BotFather)
+  bot_info:
+    name: "Assistente Inbox Zero"
+    username: "seu_inbox_zero_bot"  # Deve terminar com 'bot'
+    description: "Assistente pessoal para gestão de emails e agenda. Desenvolvido no Workshop Inbox Zero."
+
+# -----------------------------------------------------------------------------
+# COMANDOS DO BOT
+# -----------------------------------------------------------------------------
+# Estes comandos aparecem no menu do Telegram quando o usuário digita "/"
+# Configure-os no BotFather usando /setcommands
+#
+commands:
+  # Comando de inicialização
+  - command: "/start"
+    description: "Iniciar interação com o assistente"
+    response: |
+      👋 Olá! Sou seu Assistente Inbox Zero.
+      
+      Posso ajudar você a:
+      📧 Gerenciar seus emails
+      📅 Organizar sua agenda
+      ✅ Identificar tarefas pendentes
+      
+      Digite /ajuda para ver todos os comandos disponíveis.
+  
+  # Comando para listar emails
+  - command: "/emails"
+    description: "Listar emails não lidos"
+    action: "list_unread_emails"
+    parameters:
+      limit: 10
+      include_summary: true
+  
+  # Comando para resumo do dia
+  - command: "/resumo"
+    description: "Resumo do dia (emails + agenda)"
+    action: "daily_summary"
+    parameters:
+      include_emails: true
+      include_calendar: true
+      include_tasks: true
+  
+  # Comando para ver agenda
+  - command: "/agenda"
+    description: "Ver agenda de hoje"
+    action: "list_today_events"
+    parameters:
+      include_tomorrow: false
+      show_free_slots: true
+  
+  # Comando de ajuda
+  - command: "/ajuda"
+    description: "Lista de comandos disponíveis"
+    response: |
+      📚 **Comandos Disponíveis:**
+      
+      **Emails:**
+      /emails - Ver emails não lidos
+      /resumo - Resumo completo do dia
+      
+      **Agenda:**
+      /agenda - Compromissos de hoje
+      
+      **Rotinas:**
+      /briefing - Executar briefing matinal
+      /followup - Ver emails pendentes de resposta
+      
+      **Outros:**
+      /config - Configurações do assistente
+      /ajuda - Esta mensagem
+      
+      💡 Você também pode conversar naturalmente!
+      Exemplo: "Mostre meus emails" ou "O que tenho hoje?"
+  
+  # Comando de briefing sob demanda
+  - command: "/briefing"
+    description: "Executar briefing matinal sob demanda"
+    action: "execute_morning_routine"
+  
+  # Comando de follow-up
+  - command: "/followup"
+    description: "Verificar emails pendentes de resposta"
+    action: "check_pending_followups"
+    parameters:
+      days_threshold: 3
+  
+  # Comando de configurações
+  - command: "/config"
+    description: "Configurações do assistente"
+    action: "show_settings"
+
+# -----------------------------------------------------------------------------
+# CONFIGURAÇÕES DE MENSAGENS
+# -----------------------------------------------------------------------------
+message_settings:
+  # Modo de formatação das mensagens
+  # Opções: "Markdown", "MarkdownV2", "HTML"
+  parse_mode: "Markdown"
+  
+  # Desabilitar preview de links nas mensagens
+  disable_web_page_preview: true
+  
+  # Timeout para resposta (em segundos)
+  response_timeout: 30
+  
+  # Máximo de caracteres por mensagem (limite do Telegram: 4096)
+  max_message_length: 4000
+  
+  # Dividir mensagens longas automaticamente
+  split_long_messages: true
+  
+  # Separador para mensagens divididas
+  split_separator: "\n\n---\n\n"
+  
+  # Indicador de digitação enquanto processa
+  show_typing_indicator: true
+
+# -----------------------------------------------------------------------------
+# CONFIGURAÇÕES DE SEGURANÇA
+# -----------------------------------------------------------------------------
+security:
+  # Permitir apenas mensagens de chats privados
+  allow_private_only: true
+  
+  # Lista de user IDs autorizados (deixe vazio para permitir qualquer um)
+  # Formato: lista de IDs numéricos do Telegram
+  allowed_users: []
+  
+  # Bloquear comandos de grupos
+  block_group_commands: true
+  
+  # Rate limiting (requisições por minuto por usuário)
+  rate_limit:
+    enabled: true
+    requests_per_minute: 20
+    cooldown_message: "⏳ Muitas requisições. Aguarde alguns segundos."
+
+# -----------------------------------------------------------------------------
+# CONFIGURAÇÕES DE NOTIFICAÇÕES
+# -----------------------------------------------------------------------------
+notifications:
+  # Habilitar notificações proativas
+  enabled: true
+  
+  # Tipos de notificações
+  types:
+    # Notificação de rotina matinal
+    morning_briefing:
+      enabled: true
+      time: "08:00"
+      timezone: "America/Sao_Paulo"
+    
+    # Notificação de lembrete de reunião
+    meeting_reminder:
+      enabled: true
+      minutes_before: 15
+    
+    # Notificação de follow-up
+    followup_reminder:
+      enabled: true
+      time: "17:00"
+      timezone: "America/Sao_Paulo"
+    
+    # Notificação de erro em rotinas
+    routine_error:
+      enabled: true
+      include_details: true
+
+# -----------------------------------------------------------------------------
+# CONFIGURAÇÕES DE WEBHOOK
+# -----------------------------------------------------------------------------
+webhook:
+  # URL base do OpenClaw
+  base_url: "https://openclaw.io"
+  
+  # Endpoint do webhook
+  endpoint: "/webhook/telegram/${AGENT_ID}"
+  
+  # Timeout para requisições do webhook (em segundos)
+  timeout: 10
+  
+  # Número de tentativas em caso de falha
+  max_retries: 3
+  
+  # Intervalo entre tentativas (em segundos)
+  retry_interval: 5
+  
+  # Verificar certificado SSL
+  verify_ssl: true
+
+# =============================================================================
+# GUIA DE CRIAÇÃO DO BOT VIA BOTFATHER
+# =============================================================================
+#
+# Siga este passo a passo para criar seu bot no Telegram:
+#
+# PASSO 1: ABRIR O BOTFATHER
+# --------------------------
+# 1. Abra o Telegram (app ou web)
+# 2. Na barra de busca, digite: @BotFather
+# 3. Selecione o resultado com ícone verificado (✓)
+# 4. Clique em "Iniciar" ou "Start"
+#
+# ⚠️ CUIDADO: Certifique-se de que é o BotFather oficial (com verificação)
+#
+# PASSO 2: CRIAR NOVO BOT
+# -----------------------
+# 1. Digite o comando: /newbot
+# 2. O BotFather perguntará o nome do bot
+#    Responda: Assistente Inbox Zero
+# 3. O BotFather pedirá um username único (deve terminar com 'bot')
+#    Responda: seu_inbox_zero_bot (substitua 'seu' por algo único)
+#
+# PASSO 3: OBTER O TOKEN
+# ----------------------
+# Após criar o bot, o BotFather enviará uma mensagem com o token:
+#
+#   Done! Congratulations on your new bot.
+#   Use this token to access the HTTP API:
+#   123456789:ABCdefGHIjklMNOpqrsTUVwxyz
+#
+# IMPORTANTE:
+# - Copie o token COMPLETO (números + letras após os dois pontos)
+# - Guarde em local seguro
+# - NUNCA compartilhe este token
+#
+# PASSO 4: CONFIGURAR COMANDOS NO BOTFATHER
+# -----------------------------------------
+# Para que os comandos apareçam no menu do Telegram:
+#
+# 1. No chat com BotFather, digite: /setcommands
+# 2. Selecione seu bot
+# 3. Cole a lista de comandos:
+#
+#    start - Iniciar interação com o assistente
+#    emails - Listar emails não lidos
+#    resumo - Resumo do dia (emails + agenda)
+#    agenda - Ver agenda de hoje
+#    ajuda - Lista de comandos disponíveis
+#    briefing - Executar briefing matinal
+#    followup - Verificar emails pendentes
+#    config - Configurações do assistente
+#
+# PASSO 5: PERSONALIZAR O BOT (OPCIONAL)
+# --------------------------------------
+# Definir descrição:
+#   /setdescription
+#   Selecione o bot e digite:
+#   "Assistente pessoal para gestão de emails e agenda."
+#
+# Definir foto do perfil:
+#   /setuserpic
+#   Selecione o bot e envie uma imagem
+#
+# Definir texto de "Sobre":
+#   /setabouttext
+#   Selecione o bot e digite:
+#   "Desenvolvido no Workshop Inbox Zero com IA"
+#
+# =============================================================================
+# CONFIGURAÇÃO DO WEBHOOK NO OPENCLAW
+# =============================================================================
+#
+# PASSO 1: ACESSAR O OPENCLAW
+# ---------------------------
+# 1. Abra o navegador: https://openclaw.io
+# 2. Faça login na sua conta
+#
+# PASSO 2: ADICIONAR INTEGRAÇÃO TELEGRAM
+# --------------------------------------
+# 1. No menu lateral, clique em "Integrations"
+# 2. Procure por "Telegram" na lista
+# 3. Clique em "Connect"
+#
+# PASSO 3: INSERIR O TOKEN
+# ------------------------
+# 1. No campo "Bot Token", cole o token do BotFather
+# 2. Verifique se não há espaços extras
+# 3. Clique em "Validate" para testar
+#
+# PASSO 4: CONFIGURAR WEBHOOK
+# ---------------------------
+# O OpenClaw gerará automaticamente a URL do webhook:
+#   https://openclaw.io/webhook/telegram/abc123xyz
+#
+# Esta URL será registrada automaticamente no Telegram.
+#
+# PASSO 5: VINCULAR AO AGENTE
+# ---------------------------
+# 1. Selecione o agente "Assistente Inbox Zero"
+# 2. Clique em "Save"
+#
+# PASSO 6: TESTAR
+# ---------------
+# 1. No Telegram, busque pelo username do seu bot
+# 2. Clique em "Iniciar"
+# 3. Digite: /start
+# 4. Você deve receber a mensagem de boas-vindas
+#
+# =============================================================================
+# EXEMPLOS DE USO DOS COMANDOS
+# =============================================================================
+#
+# COMANDO /emails
+# ---------------
+# Entrada: /emails
+# Saída esperada:
+#   📧 **5 emails não lidos:**
+#   
+#   1. 📌 **Cliente ABC** - Aprovação de proposta
+#      ⚡ Aguardando sua resposta
+#   
+#   2. 📌 **Maria Santos** - Alinhamento de projeto
+#      🗓️ Menciona reunião amanhã
+#   
+#   3. 📌 **RH** - Aviso de férias
+#      📋 Informativo
+#
+# COMANDO /agenda
+# ---------------
+# Entrada: /agenda
+# Saída esperada:
+#   📅 **Agenda de hoje (15/01/2024):**
+#   
+#   🕘 09:00 - Daily (30 min)
+#   🕐 14:00 - Reunião com cliente (1h)
+#   🕔 17:00 - Review semanal (45 min)
+#   
+#   ✅ 3 compromissos | ⏰ 2h15 ocupado
+#   🆓 Horários livres: 10:00-14:00, 15:00-17:00
+#
+# COMANDO /resumo
+# ---------------
+# Entrada: /resumo
+# Saída esperada:
+#   ☀️ **Resumo do Dia - 15/01/2024**
+#   
+#   📧 **Emails:**
+#   • 5 não lidos (2 urgentes)
+#   • 3 aguardando resposta
+#   
+#   📅 **Agenda:**
+#   • 3 compromissos hoje
+#   • Próximo: Daily às 09:00
+#   
+#   ✅ **Tarefas:**
+#   • 2 pendentes de ontem
+#   • 1 com prazo hoje
+#   
+#   💡 Sugestão: Comece pelo email urgente do Cliente ABC.
+#
+# LINGUAGEM NATURAL
+# -----------------
+# Além dos comandos, você pode conversar naturalmente:
+#
+# "Mostre meus emails" → Lista emails não lidos
+# "O que tenho hoje?" → Mostra agenda do dia
+# "Responda o email do João" → Sugere respostas
+# "Agende reunião com Maria às 14h" → Cria evento
+#
+# =============================================================================
+# TROUBLESHOOTING - PROBLEMAS COMUNS
+# =============================================================================
+#
+# PROBLEMA: Bot não responde às mensagens
+# ----------------------------------------
+# Causas possíveis:
+# 1. Token inválido ou expirado
+# 2. Webhook não configurado
+# 3. Agente não vinculado
+#
+# Soluções:
+# 1. Verifique o token no OpenClaw (Integrations > Telegram)
+# 2. Reconecte a integração se necessário
+# 3. No BotFather, use /mybots para verificar status
+# 4. Gere novo token se necessário: /token no BotFather
+#
+# PROBLEMA: Erro "Webhook not set"
+# --------------------------------
+# Causas possíveis:
+# 1. URL do webhook inválida
+# 2. Certificado SSL inválido
+# 3. Firewall bloqueando conexão
+#
+# Soluções:
+# 1. Desconecte e reconecte o Telegram no OpenClaw
+# 2. Verifique se a URL usa HTTPS
+# 3. Aguarde alguns minutos e tente novamente
+#
+# PROBLEMA: Token inválido (401 Unauthorized)
+# -------------------------------------------
+# Causas possíveis:
+# 1. Token copiado incorretamente
+# 2. Token revogado
+# 3. Espaços extras no token
+#
+# Soluções:
+# 1. Copie o token novamente do BotFather
+# 2. Gere novo token: /mybots > seu bot > API Token > Revoke
+# 3. Cole em editor de texto, remova espaços, copie novamente
+#
+# PROBLEMA: Mensagens demoram para chegar
+# ---------------------------------------
+# Causas possíveis:
+# 1. Latência de rede
+# 2. Processamento lento do Gemini
+# 3. Rate limiting ativo
+#
+# Soluções:
+# 1. Verifique sua conexão de internet
+# 2. Aguarde alguns segundos entre mensagens
+# 3. Verifique status do OpenClaw
+#
+# PROBLEMA: Comandos não aparecem no menu
+# ---------------------------------------
+# Causas possíveis:
+# 1. Comandos não configurados no BotFather
+# 2. Cache do Telegram
+#
+# Soluções:
+# 1. Configure comandos via /setcommands no BotFather
+# 2. Reinicie o app do Telegram
+# 3. Limpe cache do Telegram (Configurações > Dados e Armazenamento)
+#
+# =============================================================================
+# REFERÊNCIAS
+# =============================================================================
+#
+# Documentação oficial:
+# - Telegram Bot API: https://core.telegram.org/bots/api
+# - BotFather: https://core.telegram.org/bots#botfather
+# - Webhooks: https://core.telegram.org/bots/webhooks
+# - OpenClaw: https://docs.openclaw.io
+#
+# Módulos relacionados:
+# - Módulo 10 (Chat e Comandos): modulos/modulo-10-chat-comandos.md
+# - Configuração do Agente: configs/agent-config.yaml
+# - Comandos Suportados: recursos/comandos-suportados.md
+# - Exemplos de Conversas: recursos/exemplos-conversas.md
+#
+# =============================================================================

@@ -1,13 +1,28 @@
-# Módulo 3: Integração com Gmail
+# Módulo 3: Integração com Gmail via Google Cloud Console
 
 ## Visão Geral
 
 | Informação | Detalhe |
 |------------|---------|
-| **Duração estimada** | 30-45 minutos |
-| **Objetivo** | Conectar seu Gmail ao assistente OpenClaw via OAuth |
-| **Resultado esperado** | Assistente com acesso seguro aos seus emails |
-| **Pré-requisitos** | Módulos 1 e 2 concluídos, conta Gmail ativa |
+| **Duração estimada** | 45-60 minutos |
+| **Objetivo** | Configurar credenciais OAuth no Google Cloud e conectar Gmail ao OpenClaw |
+| **Resultado esperado** | Assistente com acesso seguro aos seus emails usando suas próprias credenciais |
+| **Pré-requisitos** | Módulos 1 e 2 concluídos, conta Google ativa |
+
+---
+
+## Por que usar o Google Cloud Console?
+
+Neste módulo, vamos configurar a integração com Gmail de forma **profissional**, criando suas próprias credenciais OAuth no Google Cloud Console. Isso oferece várias vantagens:
+
+| Abordagem Simplificada | Abordagem Google Cloud (Este Módulo) |
+|------------------------|--------------------------------------|
+| Usa credenciais compartilhadas | Você tem suas próprias credenciais |
+| Menos controle sobre permissões | Controle total sobre escopos |
+| Dependente do provedor | Independente e portável |
+| Pode ter limitações de quota | Sua própria quota do Google |
+
+**Analogia:** É como ter a chave do seu próprio apartamento vs. usar uma chave mestra do prédio. Com suas próprias credenciais, você tem controle total.
 
 ---
 
@@ -181,6 +196,259 @@ https://www.googleapis.com/auth/gmail.modify
 
 ---
 
+## Passo a Passo: Configurando o Google Cloud Console
+
+Antes de conectar o Gmail ao OpenClaw, precisamos criar um projeto no Google Cloud e configurar as credenciais OAuth.
+
+### Parte 1: Criar Projeto no Google Cloud
+
+#### Passo 1: Acessar o Google Cloud Console
+
+1. Abra seu navegador
+2. Acesse: **https://console.cloud.google.com**
+3. Faça login com sua conta Google (a mesma que usará para emails)
+
+> 💡 **Dica:** Se for sua primeira vez no Google Cloud, você verá uma tela de boas-vindas. Aceite os termos de serviço.
+
+---
+
+#### Passo 2: Criar um Novo Projeto
+
+1. No topo da página, clique no **seletor de projetos** (pode mostrar "Selecionar projeto" ou o nome de um projeto existente)
+2. Na janela que abrir, clique em **"Novo Projeto"**
+3. Preencha os campos:
+
+| Campo | Valor Sugerido |
+|-------|----------------|
+| **Nome do projeto** | `inbox-zero-workshop` |
+| **Local** | Deixe como "Sem organização" (para contas pessoais) |
+
+4. Clique em **"Criar"**
+5. Aguarde alguns segundos até o projeto ser criado
+6. Certifique-se de que o projeto está selecionado no seletor de projetos
+
+---
+
+### Parte 2: Habilitar a Gmail API
+
+#### Passo 3: Acessar a Biblioteca de APIs
+
+1. No menu lateral esquerdo, clique em **"APIs e serviços"**
+2. Clique em **"Biblioteca"**
+
+> 💡 **Dica:** Se não encontrar o menu, clique no ícone de hambúrguer (☰) no canto superior esquerdo.
+
+---
+
+#### Passo 4: Buscar e Habilitar a Gmail API
+
+1. Na barra de pesquisa, digite: **Gmail API**
+2. Clique no resultado **"Gmail API"** (ícone do Gmail)
+3. Na página da API, clique no botão **"Ativar"** ou **"Enable"**
+4. Aguarde a ativação (alguns segundos)
+
+**Confirmação:** Você verá a página de gerenciamento da Gmail API, indicando que está ativa.
+
+---
+
+### Parte 3: Configurar a Tela de Consentimento OAuth
+
+Antes de criar as credenciais, precisamos configurar a tela que os usuários verão ao autorizar o acesso.
+
+#### Passo 5: Acessar Configuração OAuth
+
+1. No menu lateral, clique em **"APIs e serviços"**
+2. Clique em **"Tela de permissão OAuth"** (ou "OAuth consent screen")
+
+---
+
+#### Passo 6: Selecionar Tipo de Usuário
+
+Você verá duas opções:
+
+| Tipo | Descrição | Quando usar |
+|------|-----------|-------------|
+| **Interno** | Apenas usuários da sua organização | Contas Google Workspace |
+| **Externo** | Qualquer usuário com conta Google | Contas pessoais ✅ |
+
+1. Selecione **"Externo"** (para contas pessoais)
+2. Clique em **"Criar"**
+
+> 📝 **Nota:** Se você tem conta Google Workspace (empresa), pode escolher "Interno".
+
+---
+
+#### Passo 7: Preencher Informações do App
+
+Preencha os campos obrigatórios:
+
+| Campo | Valor |
+|-------|-------|
+| **Nome do app** | `Assistente Inbox Zero` |
+| **Email de suporte ao usuário** | Seu email |
+| **Logo do app** | (Opcional) Pode pular |
+
+Role até o final e preencha:
+
+| Campo | Valor |
+|-------|-------|
+| **Domínios autorizados** | (Deixe vazio por enquanto) |
+| **Informações de contato do desenvolvedor** | Seu email |
+
+Clique em **"Salvar e continuar"**
+
+---
+
+#### Passo 8: Configurar Escopos (Permissões)
+
+1. Clique em **"Adicionar ou remover escopos"**
+2. Na lista que aparecer, procure e marque os seguintes escopos:
+
+| Escopo | Descrição |
+|--------|-----------|
+| `https://www.googleapis.com/auth/gmail.readonly` | Ver emails |
+| `https://www.googleapis.com/auth/gmail.compose` | Criar rascunhos |
+| `https://www.googleapis.com/auth/gmail.modify` | Modificar emails |
+
+> 💡 **Dica:** Use a barra de pesquisa para encontrar "gmail" mais facilmente.
+
+3. Clique em **"Atualizar"**
+4. Clique em **"Salvar e continuar"**
+
+---
+
+#### Passo 9: Adicionar Usuários de Teste
+
+Como o app está em modo de teste, precisamos adicionar usuários autorizados:
+
+1. Clique em **"+ Add users"** ou **"+ Adicionar usuários"**
+2. Digite seu email (o mesmo da conta Google)
+3. Clique em **"Adicionar"**
+4. Clique em **"Salvar e continuar"**
+
+> ⚠️ **Importante:** Enquanto o app estiver em modo de teste, apenas os usuários adicionados aqui poderão usar a integração.
+
+---
+
+#### Passo 10: Revisar e Finalizar
+
+1. Revise as informações na tela de resumo
+2. Clique em **"Voltar ao painel"** ou **"Back to Dashboard"**
+
+---
+
+### Parte 4: Criar Credenciais OAuth
+
+Agora vamos criar o Client ID e Client Secret que serão usados no OpenClaw.
+
+#### Passo 11: Acessar Credenciais
+
+1. No menu lateral, clique em **"APIs e serviços"**
+2. Clique em **"Credenciais"**
+
+---
+
+#### Passo 12: Criar Credenciais OAuth
+
+1. Clique em **"+ Criar credenciais"** no topo da página
+2. Selecione **"ID do cliente OAuth"**
+
+---
+
+#### Passo 13: Configurar o Cliente OAuth
+
+1. Em **"Tipo de aplicativo"**, selecione **"Aplicativo da Web"**
+2. Em **"Nome"**, digite: `OpenClaw Integration`
+
+3. Em **"URIs de redirecionamento autorizados"**, clique em **"+ Adicionar URI"**
+4. Adicione a URL de callback do OpenClaw:
+
+```
+https://openclaw.io/oauth/callback
+```
+
+> 📝 **Nota:** Verifique a URL exata na documentação do OpenClaw. Pode variar dependendo da configuração.
+
+5. Clique em **"Criar"**
+
+---
+
+#### Passo 14: Copiar as Credenciais
+
+Após criar, uma janela mostrará suas credenciais:
+
+```
+Seu ID de cliente: 123456789-abcdefg.apps.googleusercontent.com
+Sua chave secreta do cliente: GOCSPX-xxxxxxxxxxxxx
+```
+
+> ⚠️ **MUITO IMPORTANTE:**
+> - Copie e guarde AMBOS os valores em local seguro
+> - O **Client Secret** só é mostrado uma vez
+> - Trate essas credenciais como senhas
+
+**Recomendação:** Cole em um documento de texto temporário ou gerenciador de senhas.
+
+---
+
+### Parte 5: Configurar no OpenClaw
+
+Agora vamos usar as credenciais criadas para conectar o Gmail ao OpenClaw.
+
+#### Passo 15: Acessar Integrações no OpenClaw
+
+1. Faça login no OpenClaw: https://openclaw.io
+2. No menu lateral, clique em **"Integrations"** ou **"Integrações"**
+3. Procure por **"Gmail"** na lista
+
+---
+
+#### Passo 16: Configurar Credenciais Personalizadas
+
+1. Clique no card do **Gmail**
+2. Procure a opção **"Usar credenciais próprias"** ou **"Custom OAuth"**
+3. Preencha os campos:
+
+| Campo | Valor |
+|-------|-------|
+| **Client ID** | Cole o ID do cliente que você copiou |
+| **Client Secret** | Cole a chave secreta que você copiou |
+
+4. Clique em **"Salvar"** ou **"Save"**
+
+---
+
+#### Passo 17: Autorizar o Acesso
+
+1. Clique em **"Conectar"** ou **"Connect"**
+2. Uma janela do Google abrirá
+3. Selecione sua conta Google
+4. Você verá a tela de consentimento que configuramos (com o nome "Assistente Inbox Zero")
+5. Revise as permissões e clique em **"Permitir"**
+
+> 📝 **Nota:** Como o app está em modo de teste, você verá um aviso "Este app não foi verificado". Clique em "Avançado" e depois em "Ir para Assistente Inbox Zero (não seguro)" para continuar.
+
+---
+
+#### Passo 18: Confirmar Conexão
+
+1. Após autorizar, você será redirecionado ao OpenClaw
+2. Verifique se o status mostra **"Connected"** ou **"Conectado"**
+3. Vincule a integração ao seu agente "Assistente Inbox Zero"
+
+---
+
+## Resumo das Credenciais Criadas
+
+| Credencial | Onde Encontrar | Para que Serve |
+|------------|----------------|----------------|
+| **Client ID** | Google Cloud Console > Credenciais | Identifica seu app |
+| **Client Secret** | Google Cloud Console > Credenciais | Autentica seu app |
+| **Access Token** | Gerado automaticamente após autorização | Acessa a API |
+| **Refresh Token** | Gerado automaticamente | Renova o acesso |
+
+---
+
 ## Passo a Passo: Autorizando o Acesso ao Gmail
 
 Agora que você entende como funciona a segurança, vamos conectar seu Gmail ao OpenClaw.
@@ -318,14 +586,22 @@ Use este checklist para confirmar que tudo está funcionando:
 
 ### ✅ Checklist de Validação
 
-- [ ] Entendi como funciona o OAuth 2.0
-- [ ] Compreendi os escopos de permissão necessários
-- [ ] Revisei as questões de segurança
-- [ ] Iniciei a conexão Gmail no OpenClaw
-- [ ] Selecionei a conta Google correta
-- [ ] Revisei e autorizei as permissões
+**Google Cloud Console:**
+- [ ] Criei projeto no Google Cloud Console
+- [ ] Habilitei a Gmail API
+- [ ] Configurei a tela de consentimento OAuth
+- [ ] Adicionei os escopos necessários (readonly, compose, modify)
+- [ ] Adicionei meu email como usuário de teste
+- [ ] Criei credenciais OAuth (Client ID e Client Secret)
+- [ ] Guardei as credenciais em local seguro
+
+**OpenClaw:**
+- [ ] Configurei as credenciais personalizadas no OpenClaw
+- [ ] Autorizei o acesso via tela de consentimento
 - [ ] Confirmei que o status está "Conectado"
 - [ ] Habilitei Gmail no meu agente
+
+**Testes:**
 - [ ] Testei acesso básico ao Gmail
 - [ ] Testei listagem de emails não lidos
 - [ ] Testei resumo de emails recentes
@@ -609,14 +885,17 @@ Agora que seu Gmail está conectado ao assistente, no **Módulo 4** vamos:
 | Item | Status |
 |------|--------|
 | Conceito de OAuth 2.0 compreendido | ✅ |
-| Escopos de permissão entendidos | ✅ |
-| Questões de segurança esclarecidas | ✅ |
+| Projeto criado no Google Cloud Console | ✅ |
+| Gmail API habilitada | ✅ |
+| Tela de consentimento OAuth configurada | ✅ |
+| Credenciais OAuth criadas (Client ID + Secret) | ✅ |
+| Credenciais configuradas no OpenClaw | ✅ |
 | Autorização OAuth realizada | ✅ |
 | Gmail conectado ao OpenClaw | ✅ |
 | Gmail habilitado no agente | ✅ |
 | Testes de integração realizados | ✅ |
 
-**Parabéns!** Você completou o Módulo 3 e seu assistente agora pode acessar seus emails de forma segura!
+**Parabéns!** Você completou o Módulo 3 e seu assistente agora pode acessar seus emails usando suas próprias credenciais do Google Cloud!
 
 ---
 

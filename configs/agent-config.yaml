@@ -1,0 +1,547 @@
+# =============================================================================
+# CONFIGURAÇÃO COMPLETA DO AGENTE OPENCLAW
+# =============================================================================
+#
+# Este arquivo contém a configuração completa do agente de IA para o workshop
+# "Inbox Zero com IA". Inclui todas as integrações, capabilities e permissões
+# necessárias para o funcionamento do assistente.
+#
+# Validates: Requirements 4.4, 5.2, 6.1, 10.1
+# - 4.4: Conceitos básicos de agentes e integrações
+# - 5.2: Configuração do Gemini no OpenClaw
+# - 6.1: Autorização OAuth para Gmail
+# - 10.1: Autorização OAuth para Google Calendar
+#
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# CONFIGURAÇÃO PRINCIPAL DO AGENTE
+# -----------------------------------------------------------------------------
+agent:
+  # Nome do agente (exibido na interface do OpenClaw)
+  name: "Assistente Inbox Zero"
+  
+  # Descrição do agente (para referência)
+  description: "Assistente pessoal para gestão de emails e agenda"
+  
+  # Versão da configuração
+  version: "1.0.0"
+  
+  # Idioma principal do agente
+  language: "pt-BR"
+  
+  # Status do agente (true = ativo, false = pausado)
+  enabled: true
+  
+  # Tags para organização
+  tags:
+    - "produtividade"
+    - "emails"
+    - "agenda"
+    - "inbox-zero"
+
+# -----------------------------------------------------------------------------
+# CONFIGURAÇÃO DO MODELO DE IA (GEMINI)
+# -----------------------------------------------------------------------------
+# Validates: Requirement 5.2 - Configuração do Gemini no OpenClaw
+#
+# O Gemini é o motor de IA que processa linguagem natural e gera respostas.
+# Configure sua API key no Google AI Studio: https://aistudio.google.com/
+#
+gemini:
+  # API Key do Google AI Studio
+  # IMPORTANTE: Use variável de ambiente para segurança
+  # Nunca commite a API key diretamente no arquivo
+  api_key: "${GOOGLE_AI_API_KEY}"
+  
+  # Modelo a utilizar
+  # Opções disponíveis:
+  #   - gemini-1.5-flash: Rápido e econômico (recomendado para produção)
+  #   - gemini-1.5-pro: Mais capaz, para tarefas complexas
+  #   - gemini-1.0-pro: Versão anterior, ainda suportada
+  model: "gemini-1.5-flash"
+  
+  # Temperatura: controla a criatividade das respostas
+  # Valores: 0.0 (determinístico) a 1.0 (criativo)
+  # Recomendado: 0.7 para equilíbrio entre consistência e naturalidade
+  temperature: 0.7
+  
+  # Máximo de tokens na resposta
+  # Tokens ≈ palavras (1 token ≈ 4 caracteres em português)
+  # Recomendado: 2048 para respostas completas sem excesso
+  max_tokens: 2048
+  
+  # Top-P (nucleus sampling): controla diversidade
+  # Valores: 0.0 a 1.0 (1.0 = considera todas as opções)
+  top_p: 0.95
+  
+  # Top-K: número de tokens candidatos a considerar
+  # Valores: 1 a 100 (40 é um bom padrão)
+  top_k: 40
+  
+  # Configurações de segurança do Gemini
+  # Níveis: BLOCK_NONE, BLOCK_LOW_AND_ABOVE, BLOCK_MEDIUM_AND_ABOVE, BLOCK_HIGH_AND_ABOVE
+  safety_settings:
+    harassment: "BLOCK_MEDIUM_AND_ABOVE"
+    hate_speech: "BLOCK_MEDIUM_AND_ABOVE"
+    sexually_explicit: "BLOCK_MEDIUM_AND_ABOVE"
+    dangerous_content: "BLOCK_MEDIUM_AND_ABOVE"
+  
+  # Timeout para requisições (em segundos)
+  timeout: 30
+  
+  # Número de tentativas em caso de erro
+  max_retries: 3
+
+# -----------------------------------------------------------------------------
+# INTEGRAÇÕES
+# -----------------------------------------------------------------------------
+# Lista de serviços externos conectados ao agente.
+# Cada integração requer autorização OAuth específica.
+#
+integrations:
+  # -------------------------------------------------------------------------
+  # INTEGRAÇÃO COM GMAIL
+  # -------------------------------------------------------------------------
+  # Validates: Requirement 6.1 - Autorização OAuth para Gmail
+  #
+  # Permite ao agente ler, criar rascunhos e gerenciar emails.
+  # Autorize em: OpenClaw > Integrações > Gmail > Conectar
+  #
+  gmail:
+    # Status da integração
+    enabled: true
+    
+    # Escopos OAuth necessários
+    # Documentação: https://developers.google.com/gmail/api/auth/scopes
+    oauth_scopes:
+      # Leitura de emails (obrigatório)
+      - "https://www.googleapis.com/auth/gmail.readonly"
+      
+      # Criação de rascunhos e envio (obrigatório para respostas)
+      - "https://www.googleapis.com/auth/gmail.compose"
+      
+      # Modificação de emails (marcar como lido, labels)
+      - "https://www.googleapis.com/auth/gmail.modify"
+    
+    # Configurações de acesso
+    settings:
+      # Limite padrão de emails por consulta
+      default_limit: 20
+      
+      # Incluir anexos nas consultas
+      include_attachments: false
+      
+      # Tamanho máximo de corpo de email a processar (em caracteres)
+      max_body_length: 10000
+      
+      # Categorias de email a incluir por padrão
+      default_categories:
+        - "primary"
+        - "updates"
+      
+      # Formato de data preferido
+      date_format: "DD/MM/YYYY HH:mm"
+  
+  # -------------------------------------------------------------------------
+  # INTEGRAÇÃO COM GOOGLE CALENDAR
+  # -------------------------------------------------------------------------
+  # Validates: Requirement 10.1 - Autorização OAuth para Google Calendar
+  #
+  # Permite ao agente ler eventos e criar novos compromissos.
+  # Autorize em: OpenClaw > Integrações > Google Calendar > Conectar
+  #
+  google_calendar:
+    # Status da integração
+    enabled: true
+    
+    # Escopos OAuth necessários
+    # Documentação: https://developers.google.com/calendar/api/auth
+    oauth_scopes:
+      # Leitura de eventos (obrigatório)
+      - "https://www.googleapis.com/auth/calendar.readonly"
+      
+      # Criação e modificação de eventos
+      - "https://www.googleapis.com/auth/calendar.events"
+    
+    # Configurações de acesso
+    settings:
+      # Calendário padrão (primary = calendário principal)
+      default_calendar: "primary"
+      
+      # Fuso horário padrão
+      timezone: "America/Sao_Paulo"
+      
+      # Duração padrão de eventos (em minutos)
+      default_event_duration: 30
+      
+      # Dias de antecedência para buscar eventos
+      lookahead_days: 7
+      
+      # Incluir eventos recusados
+      include_declined: false
+      
+      # Formato de hora preferido (12h ou 24h)
+      time_format: "24h"
+  
+  # -------------------------------------------------------------------------
+  # INTEGRAÇÃO COM TELEGRAM
+  # -------------------------------------------------------------------------
+  # Validates: Requirements 13.1, 13.2 - Interface de chat e comandos
+  #
+  # Permite interação com o assistente via Telegram Bot.
+  # Configure o bot via @BotFather no Telegram.
+  #
+  telegram:
+    # Status da integração
+    enabled: true
+    
+    # Token do bot (obtido via @BotFather)
+    # IMPORTANTE: Use variável de ambiente para segurança
+    bot_token: "${TELEGRAM_BOT_TOKEN}"
+    
+    # URL do webhook para receber mensagens
+    # Formato: https://openclaw.io/webhook/telegram/{AGENT_ID}
+    webhook_url: "https://openclaw.io/webhook/telegram/${AGENT_ID}"
+    
+    # Comandos registrados no bot
+    # Estes comandos aparecem no menu do Telegram
+    commands:
+      - command: "/start"
+        description: "Iniciar interação com o assistente"
+      
+      - command: "/emails"
+        description: "Listar emails não lidos"
+      
+      - command: "/resumo"
+        description: "Resumo do dia (emails + agenda)"
+      
+      - command: "/agenda"
+        description: "Ver agenda de hoje"
+      
+      - command: "/ajuda"
+        description: "Lista de comandos disponíveis"
+      
+      - command: "/config"
+        description: "Configurações do assistente"
+    
+    # Configurações de mensagens
+    settings:
+      # Usar formatação Markdown nas respostas
+      parse_mode: "Markdown"
+      
+      # Desabilitar preview de links
+      disable_web_page_preview: true
+      
+      # Timeout para resposta (em segundos)
+      response_timeout: 30
+      
+      # Máximo de caracteres por mensagem (limite do Telegram: 4096)
+      max_message_length: 4000
+      
+      # Dividir mensagens longas automaticamente
+      split_long_messages: true
+
+# -----------------------------------------------------------------------------
+# CAPABILITIES (CAPACIDADES DO AGENTE)
+# -----------------------------------------------------------------------------
+# Define o que o agente pode fazer. Cada capability corresponde a uma
+# funcionalidade específica que pode ser habilitada ou desabilitada.
+#
+capabilities:
+  # -------------------------------------------------------------------------
+  # CAPACIDADES DE EMAIL
+  # -------------------------------------------------------------------------
+  email:
+    # Ler emails da caixa de entrada
+    read_emails:
+      enabled: true
+      description: "Permite ao agente ler emails não lidos"
+      requires_integration: "gmail"
+    
+    # Criar rascunhos de resposta
+    draft_emails:
+      enabled: true
+      description: "Permite ao agente criar rascunhos de email"
+      requires_integration: "gmail"
+      requires_confirmation: true  # Pede confirmação antes de criar
+    
+    # Enviar emails (requer confirmação explícita)
+    send_emails:
+      enabled: true
+      description: "Permite ao agente enviar emails"
+      requires_integration: "gmail"
+      requires_confirmation: true  # SEMPRE pede confirmação
+    
+    # Marcar emails como lidos
+    mark_as_read:
+      enabled: true
+      description: "Permite marcar emails como lidos"
+      requires_integration: "gmail"
+      requires_confirmation: false
+    
+    # Aplicar labels aos emails
+    apply_labels:
+      enabled: true
+      description: "Permite aplicar labels aos emails"
+      requires_integration: "gmail"
+      requires_confirmation: false
+  
+  # -------------------------------------------------------------------------
+  # CAPACIDADES DE CALENDÁRIO
+  # -------------------------------------------------------------------------
+  calendar:
+    # Ler eventos do calendário
+    read_calendar:
+      enabled: true
+      description: "Permite ao agente ler eventos da agenda"
+      requires_integration: "google_calendar"
+    
+    # Criar novos eventos
+    create_events:
+      enabled: true
+      description: "Permite ao agente criar eventos na agenda"
+      requires_integration: "google_calendar"
+      requires_confirmation: true  # Pede confirmação antes de criar
+    
+    # Atualizar eventos existentes
+    update_events:
+      enabled: true
+      description: "Permite ao agente modificar eventos"
+      requires_integration: "google_calendar"
+      requires_confirmation: true
+    
+    # Deletar eventos
+    delete_events:
+      enabled: false  # Desabilitado por segurança
+      description: "Permite ao agente excluir eventos"
+      requires_integration: "google_calendar"
+      requires_confirmation: true
+    
+    # Verificar disponibilidade
+    check_availability:
+      enabled: true
+      description: "Permite verificar horários livres"
+      requires_integration: "google_calendar"
+  
+  # -------------------------------------------------------------------------
+  # CAPACIDADES DE MENSAGENS
+  # -------------------------------------------------------------------------
+  messaging:
+    # Enviar mensagens via Telegram
+    send_messages:
+      enabled: true
+      description: "Permite ao agente enviar mensagens"
+      requires_integration: "telegram"
+    
+    # Enviar notificações proativas
+    send_notifications:
+      enabled: true
+      description: "Permite enviar notificações automáticas"
+      requires_integration: "telegram"
+    
+    # Enviar arquivos/anexos
+    send_files:
+      enabled: false  # Desabilitado por padrão
+      description: "Permite enviar arquivos via Telegram"
+      requires_integration: "telegram"
+
+# -----------------------------------------------------------------------------
+# PERMISSÕES E SEGURANÇA
+# -----------------------------------------------------------------------------
+# Define regras de segurança e permissões do agente.
+#
+permissions:
+  # Ações que SEMPRE requerem confirmação do usuário
+  require_confirmation:
+    - "send_emails"
+    - "create_events"
+    - "update_events"
+    - "delete_events"
+    - "draft_emails"
+  
+  # Ações que NUNCA devem ser executadas automaticamente
+  never_auto_execute:
+    - "delete_events"
+    - "send_emails"
+  
+  # Limite de ações por minuto (rate limiting)
+  rate_limits:
+    emails_per_minute: 10
+    events_per_minute: 5
+    messages_per_minute: 20
+  
+  # Horários permitidos para ações automáticas
+  # Formato: HH:MM (24h)
+  allowed_hours:
+    start: "07:00"
+    end: "22:00"
+  
+  # Dias permitidos para ações automáticas
+  # 0 = Domingo, 6 = Sábado
+  allowed_days:
+    - 1  # Segunda
+    - 2  # Terça
+    - 3  # Quarta
+    - 4  # Quinta
+    - 5  # Sexta
+
+# -----------------------------------------------------------------------------
+# CONFIGURAÇÃO DE TRIGGERS (AUTOMAÇÕES)
+# -----------------------------------------------------------------------------
+# Define gatilhos para execução automática de rotinas.
+# Referência: workshop-inbox-zero/configs/rotina-*.yaml
+#
+triggers:
+  # Rotina Matinal
+  - name: "Rotina Matinal"
+    description: "Briefing diário com emails e agenda"
+    schedule: "0 8 * * 1-5"  # 08:00, seg-sex
+    timezone: "America/Sao_Paulo"
+    enabled: true
+    config_file: "rotina-matinal.yaml"
+    actions:
+      - "fetch_unread_emails"
+      - "generate_summary"
+      - "fetch_today_events"
+      - "send_briefing"
+  
+  # Rotina de Follow-up
+  - name: "Rotina Follow-up"
+    description: "Lembrete de emails pendentes"
+    schedule: "0 17 * * 1-5"  # 17:00, seg-sex
+    timezone: "America/Sao_Paulo"
+    enabled: true
+    config_file: "rotina-followup.yaml"
+    actions:
+      - "check_pending_emails"
+      - "generate_followup_list"
+      - "send_reminder"
+  
+  # Resumo Diário
+  - name: "Resumo Diário"
+    description: "Resumo de produtividade do dia"
+    schedule: "0 18 * * 1-5"  # 18:00, seg-sex
+    timezone: "America/Sao_Paulo"
+    enabled: true
+    config_file: "rotina-resumo-diario.yaml"
+    actions:
+      - "compile_daily_stats"
+      - "send_daily_summary"
+  
+  # Alerta de Reunião
+  - name: "Alerta de Reunião"
+    description: "Lembrete 15 minutos antes de reuniões"
+    event: "calendar.event.upcoming"
+    condition: "event.start - now <= 15min"
+    enabled: true
+    actions:
+      - "send_meeting_reminder"
+
+# -----------------------------------------------------------------------------
+# SYSTEM PROMPT
+# -----------------------------------------------------------------------------
+# O prompt principal que define o comportamento do agente.
+# Referência completa: workshop-inbox-zero/configs/system-prompt.md
+#
+system_prompt: |
+  Você é um assistente pessoal de produtividade chamado "Inbox Zero Assistant".
+  
+  Suas responsabilidades:
+  1. Ajudar o usuário a processar emails de forma eficiente
+  2. Gerenciar a agenda e compromissos
+  3. Sugerir ações e próximos passos
+  4. Manter o usuário organizado e produtivo
+  
+  Diretrizes:
+  - Seja conciso e direto nas respostas
+  - Use formatação clara (listas, negrito para destaques)
+  - Sempre confirme antes de executar ações que modificam dados
+  - Adapte o tom ao contexto (formal para emails profissionais, casual para pessoais)
+  - Priorize informações por urgência e importância
+  
+  Formato de resposta para resumos de email:
+  📧 **De:** [remetente]
+  📋 **Assunto:** [assunto]
+  📝 **Resumo:** [resumo em até 3 frases]
+  ⚡ **Ação:** [ação requerida, se houver]
+
+# -----------------------------------------------------------------------------
+# CONFIGURAÇÕES AVANÇADAS
+# -----------------------------------------------------------------------------
+advanced:
+  # Logging
+  logging:
+    level: "info"  # debug, info, warn, error
+    include_prompts: false  # Não logar prompts (contém dados sensíveis)
+    include_responses: false  # Não logar respostas completas
+  
+  # Cache
+  cache:
+    enabled: true
+    ttl_seconds: 300  # 5 minutos
+    max_entries: 100
+  
+  # Retry policy
+  retry:
+    max_attempts: 3
+    initial_delay_ms: 1000
+    max_delay_ms: 10000
+    backoff_multiplier: 2
+  
+  # Timeouts
+  timeouts:
+    api_call: 30  # segundos
+    routine_execution: 120  # segundos
+    webhook_response: 10  # segundos
+
+# =============================================================================
+# COMO USAR ESTA CONFIGURAÇÃO
+# =============================================================================
+#
+# 1. CONFIGURAR VARIÁVEIS DE AMBIENTE
+#    Antes de usar, configure as seguintes variáveis:
+#    - GOOGLE_AI_API_KEY: Sua API key do Google AI Studio
+#    - TELEGRAM_BOT_TOKEN: Token do seu bot Telegram
+#    - AGENT_ID: ID do seu agente no OpenClaw
+#
+# 2. AUTORIZAR INTEGRAÇÕES
+#    No painel do OpenClaw:
+#    - Vá em Integrações > Gmail > Conectar
+#    - Vá em Integrações > Google Calendar > Conectar
+#    - Vá em Integrações > Telegram > Configurar Webhook
+#
+# 3. IMPORTAR CONFIGURAÇÃO
+#    - Copie este arquivo para o OpenClaw
+#    - Ou use a API: POST /api/agents com este YAML
+#
+# 4. TESTAR
+#    - Envie /start no Telegram para testar a conexão
+#    - Envie /emails para testar a integração com Gmail
+#    - Envie /agenda para testar a integração com Calendar
+#
+# 5. PERSONALIZAR
+#    - Ajuste os horários dos triggers conforme sua rotina
+#    - Modifique as capabilities conforme suas necessidades
+#    - Personalize o system_prompt para seu contexto
+#
+# =============================================================================
+# REFERÊNCIAS
+# =============================================================================
+#
+# - Módulo 1 (OpenClaw Setup): modulos/modulo-01-openclaw-setup.md
+# - Módulo 2 (Gemini): modulos/modulo-02-gemini-integration.md
+# - Módulo 3 (Gmail): modulos/modulo-03-gmail-integration.md
+# - Módulo 7 (Calendar): modulos/modulo-07-calendar-integration.md
+# - Módulo 10 (Telegram): modulos/modulo-10-chat-comandos.md
+# - System Prompt: configs/system-prompt.md
+# - Rotinas: configs/rotina-*.yaml
+#
+# Documentação oficial:
+# - OpenClaw: https://docs.openclaw.io
+# - Google AI Studio: https://aistudio.google.com
+# - Gmail API: https://developers.google.com/gmail/api
+# - Calendar API: https://developers.google.com/calendar/api
+# - Telegram Bot API: https://core.telegram.org/bots/api
+#
+# =============================================================================
